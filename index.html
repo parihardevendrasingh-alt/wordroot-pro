@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WordRoot Pro - Smart Vocab Builder</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #0b1120; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+        
+        /* Top Navbar */
+        nav { background: #111827; border-bottom: 1px solid #1e293b; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .logo { font-size: 19px; font-weight: bold; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .logo span { color: #818cf8; }
+        
+        .search-bar { display: flex; flex: 1; max-width: 440px; gap: 8px; }
+        .search-bar input { flex: 1; background: #1e293b; border: 1px solid #334155; color: white; padding: 8px 14px; border-radius: 8px; font-size: 14px; outline: none; }
+        .search-bar input:focus { border-color: #6366f1; }
+        .btn-search { background: #4f46e5; color: white; padding: 8px 16px; font-size: 13px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; }
+        .btn-search:hover { background: #4338ca; }
+        .btn-search:disabled { background: #334155; cursor: not-allowed; }
+
+        .nav-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .nav-btn { background: #1e293b; color: #e2e8f0; padding: 7px 11px; font-size: 12px; border: 1px solid #334155; border-radius: 8px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+        .nav-btn:hover { background: #334155; }
+        .nav-btn.gold { color: #facc15; }
+        .nav-btn.green { color: #34d399; }
+
+        /* Main At-a-Glance Container */
+        main { flex: 1; max-width: 1150px; width: 100%; margin: 6px auto; padding: 0 20px; display: flex; flex-direction: column; justify-content: center; }
+
+        .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 14px 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 10px; }
+        
+        .word-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 10px; gap: 10px; flex-wrap: wrap; }
+        .word-info { display: flex; align-items: center; gap: 10px; }
+        .word-info h2 { font-size: 28px; color: #ffffff; text-transform: capitalize; }
+        .phonetic { color: #94a3b8; font-size: 13px; background: #0f172a; padding: 3px 10px; border-radius: 6px; }
+        .btn-speak { background: rgba(99, 102, 241, 0.2); color: #818cf8; width: 34px; height: 34px; border-radius: 50%; border: none; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .btn-speak:hover { background: rgba(99, 102, 241, 0.4); }
+        
+        .formula-bar { background: rgba(99, 102, 241, 0.12); border: 1px dashed #6366f1; color: #c7d2fe; padding: 7px 14px; border-radius: 8px; font-size: 13px; }
+        .btn-bookmark { background: #334155; color: #e2e8f0; padding: 8px 14px; font-size: 13px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; }
+        .btn-bookmark:hover { background: #eab308; color: #0f172a; }
+
+        /* Breakdown Cards Grid */
+        .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; font-weight: bold; margin-bottom: 8px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+        .box { padding: 11px 14px; border-radius: 12px; border: 1px solid; }
+        .box-prefix { background: rgba(244, 63, 94, 0.1); border-color: rgba(244, 63, 94, 0.35); }
+        .box-prefix span { color: #fb7185; font-size: 10px; font-weight: bold; text-transform: uppercase; }
+        .box-root { background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.35); }
+        .box-root span { color: #34d399; font-size: 10px; font-weight: bold; text-transform: uppercase; }
+        .box-suffix { background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.35); }
+        .box-suffix span { color: #fbbf24; font-size: 10px; font-weight: bold; text-transform: uppercase; }
+        .box-word { font-size: 18px; font-weight: bold; margin: 3px 0; color: white; }
+        .box-mean { font-size: 12px; color: #cbd5e1; line-height: 1.3; }
+
+        /* Bottom 2-Column Split */
+        .bottom-split { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+        /* Mobile & Tablet Responsive Design (Play Store App Feel) */
+        @media (max-width: 768px) {
+            body { height: auto; min-height: 100vh; overflow-y: auto; padding-bottom: 24px; }
+            nav { padding: 10px 14px; gap: 10px; }
+            .logo { font-size: 18px; }
+            .nav-actions { margin-left: auto; gap: 6px; }
+            .nav-btn { padding: 6px 9px; font-size: 11px; }
+            .search-bar { order: 3; max-width: 100%; width: 100%; flex: 1 1 100%; }
+            .search-bar input { padding: 10px 12px; font-size: 15px; }
+            .btn-search { padding: 10px 16px; font-size: 14px; }
+            main { margin: 10px auto; padding: 0 12px; justify-content: flex-start; }
+            .card { padding: 14px; gap: 12px; border-radius: 14px; }
+            .word-info h2 { font-size: 24px; }
+            .btn-bookmark { padding: 7px 12px; font-size: 12px; }
+            .formula-bar { font-size: 12px; padding: 8px 10px; line-height: 1.4; }
+            .grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+            .box { padding: 10px; }
+            .box-word { font-size: 16px; }
+            .bottom-split { grid-template-columns: 1fr; gap: 10px; }
+            .modal { padding: 10px; align-items: flex-end; }
+            .modal-content { max-width: 100%; border-radius: 18px 18px 12px 12px; padding: 14px; max-height: 88vh; }
+        }
+
+        .meanings { background: #0f172a; padding: 10px 14px; border-radius: 12px; border: 1px solid #334155; display: flex; flex-direction: column; gap: 8px; }
+        .m-item span { font-size: 10px; text-transform: uppercase; font-weight: bold; color: #818cf8; display: block; margin-bottom: 2px; }
+        .m-hindi { font-size: 16px; font-weight: bold; color: #ffffff; }
+        .m-text { font-size: 13px; color: #cbd5e1; }
+        .m-example { font-size: 13px; color: #94a3b8; font-style: italic; }
+
+        .family-box { background: #0f172a; padding: 10px 14px; border-radius: 12px; border: 1px solid #334155; display: flex; flex-direction: column; justify-content: space-between; }
+        .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+        .chip { background: #1e293b; border: 1px solid #475569; color: #e2e8f0; padding: 5px 11px; border-radius: 20px; font-size: 12px; cursor: pointer; transition: 0.2s; }
+        .chip:hover { background: #4f46e5; border-color: #6366f1; color: white; }
+
+        /* Modals */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+        .modal.active { display: flex; }
+        .modal-content { background: #1e293b; border: 1px solid #334155; border-radius: 16px; width: 100%; max-width: 540px; padding: 14px 18px; max-height: 92vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #334155; padding-bottom: 8px; }
+        .saved-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+        .saved-item { background: #0f172a; padding: 10px 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; border: 1px solid #334155; }
+        .saved-item-info { cursor: pointer; flex: 1; }
+        .btn-del { background: rgba(244, 63, 94, 0.2); color: #fb7185; padding: 4px 8px; font-size: 12px; border-radius: 6px; border: none; cursor: pointer; }
+        .quiz-opt { width: 100%; text-align: left; background: #0f172a; border: 1px solid #334155; color: white; padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; font-size: 13px; }
+        .quiz-opt:hover { border-color: #818cf8; background: #1e293b; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="logo">🧩 Word<span>Root</span> Pro</div>
+        <div class="search-bar">
+            <input type="text" id="wordInput" placeholder="Koi bhi word likhein (Single ya Multi-root)..." value="Thermometer">
+            <button onclick="searchWord()" class="btn-search">🔍 Search</button>
+        </div>
+        <div class="nav-actions">
+            <button onclick="openModal('rootsModal')" class="nav-btn green">📚 A-Z Roots</button>
+            <button onclick="startQuiz()" class="nav-btn">🧠 Quiz</button>
+            <button onclick="openModal('savedModal')" class="nav-btn gold">★ Saved (<span id="savedCount">0</span>)</button>
+        </div>
+    </nav>
+
+    <main>
+        <div class="card">
+            <div class="word-top">
+                <div class="word-info">
+                    <h2 id="displayWord">Thermometer</h2>
+                    <button onclick="speakWord()" class="btn-speak" title="Listen">🔊</button>
+                    <span id="phonetic" class="phonetic">/θəˈmɒmɪtə/</span>
+                </div>
+                <button onclick="saveCurrentWord()" class="btn-bookmark">🔖 Save Word</button>
+            </div>
+
+            <div class="formula-bar" id="formulaBar">
+                🧮 <strong>Therm</strong> (गर्मी) + <strong>Meter</strong> (मापना) = <strong>तापमापी यंत्र</strong>
+            </div>
+
+            <div>
+                <div class="section-title">Word Breakdown (Prefix • Root Words • Suffix)</div>
+                <div class="grid" id="breakdownGrid">
+                    <div class="box box-root" onclick="exploreRoot('Therm')" style="cursor:pointer;">
+                        <span>Root Word 1 (Mool) 🔍</span>
+                        <div class="box-word">Therm</div>
+                        <div class="box-mean">Heat / Garmi (गर्मी)</div>
+                    </div>
+                    <div class="box box-root" onclick="exploreRoot('Meter')" style="cursor:pointer;">
+                        <span>Root Word 2 (Mool) 🔍</span>
+                        <div class="box-word">Meter</div>
+                        <div class="box-mean">Measure / Maapna (मापना)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-split">
+                <div class="meanings">
+                    <div class="m-item">
+                        <span>Hindi Meaning (हिंदी अर्थ)</span>
+                        <div id="hindiMeaning" class="m-hindi">तापमापी यंत्र (Garmi ya taapman maapne ka yantra)</div>
+                    </div>
+                    <div class="m-item">
+                        <span>English Meaning</span>
+                        <div id="englishMeaning" class="m-text">An instrument for measuring and indicating temperature.</div>
+                    </div>
+                    <div class="m-item">
+                        <span>Example</span>
+                        <div id="exampleSentence" class="m-example">"The nurse used a thermometer to check his fever."</div>
+                    </div>
+                </div>
+
+                <div class="family-box">
+                    <div>
+                        <div class="section-title">🔗 Same Root Word Family (Click to Explore)</div>
+                        <p style="font-size: 11px; color: #94a3b8; margin-bottom: 6px;">Isi root se banne wale anya shabd:</p>
+                        <div class="chips" id="relatedChips">
+                            <button class="chip" onclick="quickSearch('Thermal')">Thermal</button>
+                            <button class="chip" onclick="quickSearch('Thermostat')">Thermostat</button>
+                            <button class="chip" onclick="quickSearch('Hypothermia')">Hypothermia</button>
+                            <button class="chip" onclick="quickSearch('Barometer')">Barometer</button>
+                            <button class="chip" onclick="quickSearch('Speedometer')">Speedometer</button>
+                        </div>
+                    </div>
+                    <p style="font-size: 11px; color: #64748b; margin-top: 10px;">💡 Kisi bhi shabd par click karke uska breakdown dekhein.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Saved Words Modal -->
+    <div id="savedModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>★ Saved Words (Dictionary)</h3>
+                <button onclick="closeModal('savedModal')" style="background:none; color:#94a3b8; font-size:18px; border:none; cursor:pointer;">✖</button>
+            </div>
+            <ul id="savedList" class="saved-list"></ul>
+        </div>
+    </div>
+
+    <!-- A-Z Root Library Modal -->
+    <div id="rootsModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3>📚 A-Z Master Library (<span id="totalRootsCount">0</span>)</h3>
+                <button onclick="closeModal('rootsModal')" style="background:none; color:#94a3b8; font-size:18px; border:none; cursor:pointer;">✖</button>
+            </div>
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+                <button id="tab-roots" onclick="switchLibTab('roots')" class="btn-search" style="flex:1; background:#059669;">🟢 Roots</button>
+                <button id="tab-prefixes" onclick="switchLibTab('prefixes')" class="btn-search" style="flex:1; background:#1e293b; border:1px solid #334155;">🔴 Prefixes</button>
+                <button id="tab-suffixes" onclick="switchLibTab('suffixes')" class="btn-search" style="flex:1; background:#1e293b; border:1px solid #334155;">🟡 Suffixes</button>
+            </div>
+            <input type="text" id="rootFilterInput" onkeyup="filterRootLibrary()" placeholder="Koi bhi Root, Prefix, Suffix ya Hindi arth khojein..." style="width:100%; background:#0f172a; border:1px solid #334155; color:white; padding:9px 12px; border-radius:8px; margin-bottom:10px; font-size:13px; outline:none;">
+            <div id="rootLibraryList" class="saved-list" style="max-height: 55vh; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+    <!-- Quiz & Root Explorer Modal -->
+    <div id="quizModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🧠 Smart Vocab Quiz</h3>
+                <button onclick="closeModal('quizModal')" style="background:none; color:#94a3b8; font-size:18px; border:none; cursor:pointer;">✖</button>
+            </div>
+            <div id="quizBody"></div>
+        </div>
+    </div>
+    <script src="roots_data.js"></script>
+    <script>
+        let savedWords = JSON.parse(localStorage.getItem('wordroot_saved')) || [];
+        let currentWordData = null;
+        let currentLibTab = 'roots';
+
+        updateSavedUI();
+        renderRootLibrary();
+
+        function speakWord() {
+            const word = document.getElementById('displayWord').innerText;
+            const utterance = new SpeechSynthesisUtterance(word);
+            utterance.lang = 'en-US';
+            window.speechSynthesis.speak(utterance);
+        }
+
+        document.getElementById('wordInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') searchWord();
+        });
+
+        function quickSearch(word) {
+            closeModal('rootsModal');
+            document.getElementById('wordInput').value = word;
+            searchWord(word);
+        }
+
+        async function searchWord(queryWord) {
+            const word = queryWord || document.getElementById('wordInput').value.trim();
+            if (!word) return alert("Kripya pehle koi word likhein!");
+
+            const btn = document.querySelector('.btn-search');
+            btn.innerText = "⏳ Searching...";
+            btn.disabled = true;
+
+            const prompt = 'Analyze the English word "' + word + '". Break it down into ALL its exact morphological parts: prefixes (if any), ALL root words (whether 1 single root or 2, 3, 4 roots), and suffixes (if any). Also provide a short math-like formula string in Hindi+English, and 5 related English words that share the same root word(s). Return ONLY valid JSON without markdown formatting in this exact structure: {"word": "' + word + '", "phonetic": "/.../", "formula": "Un (नहीं) + Believe (विश्वास) + Able (योग्य) = अविश्वसनीय", "parts": [{"type": "prefix", "text": "Un-", "meaning": "Not / Nahi (नहीं)"}, {"type": "root", "text": "Believe", "meaning": "Trust / Vishwas (विश्वास)"}, {"type": "suffix", "text": "-able", "meaning": "Capable of / Yogya (योग्य)"}], "hindi": "...", "english": "...", "example": "...", "related": ["Word1", "Word2", "Word3", "Word4", "Word5"]}';
+
+            try {
+                const response = await fetch("/api/search", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ word: word, prompt: prompt })
+                });
+
+                const result = await response.json();
+                if (result.error) throw new Error(result.error.message);
+
+                let rawText = result.candidates[0].content.parts[0].text;
+                rawText = rawText.replace(/json/g, "").replace(/`/g, "").trim();
+                const data = JSON.parse(rawText);
+                renderWordData(data);
+
+            } catch (error) {
+                console.error(error);
+                alert("Error: " + error.message);
+            } finally {
+                btn.innerText = "🔍 Search";
+                btn.disabled = false;
+            }
+        }
+
+        function renderWordData(data) {
+            currentWordData = data;
+            document.getElementById('displayWord').innerText = data.word;
+            document.getElementById('phonetic').innerText = data.phonetic || '';
+            document.getElementById('formulaBar').innerHTML = '🧮 <strong>' + (data.formula || data.word) + '</strong>';
+            document.getElementById('hindiMeaning').innerText = data.hindi;
+            document.getElementById('englishMeaning').innerText = data.english;
+            document.getElementById('exampleSentence').innerText = '"' + data.example + '"';
+
+            const grid = document.getElementById('breakdownGrid');
+            grid.innerHTML = '';
+
+            let rootCount = 0;
+            const totalRoots = data.parts.filter(function(p) { return p.type.toLowerCase() === 'root'; }).length;
+
+            data.parts.forEach(function(part) {
+                let boxClass = 'box-root';
+                let label = 'Root Word (Mool)';
+                
+                if (part.type.toLowerCase() === 'prefix') {
+                    boxClass = 'box-prefix';
+                    label = 'Prefix (Aage)';
+                } else if (part.type.toLowerCase() === 'suffix') {
+                    boxClass = 'box-suffix';
+                    label = 'Suffix (Peeche)';
+                } else {
+                    rootCount++;
+                    label = totalRoots > 1 ? 'Root Word ' + rootCount + ' (Mool)' : 'Root Word (Mool)';
+                }
+
+                grid.innerHTML += '<div class="box ' + boxClass + '" onclick="exploreRoot(\'' + part.text + '\')" style="cursor:pointer;" title="Click karke is root ke shabd dekhein"><span>' + label + ' 🔍</span><div class="box-word">' + part.text + '</div><div class="box-mean">' + part.meaning + '</div></div>';
+            });
+
+            const chipsContainer = document.getElementById('relatedChips');
+            if (data.related && data.related.length > 0) {
+                chipsContainer.innerHTML = data.related.map(function(w) {
+                    return '<button class="chip" onclick="quickSearch(\'' + w + '\')">' + w + '</button>';
+                }).join('');
+            }
+        }
+
+        function saveCurrentWord() {
+            const word = document.getElementById('displayWord').innerText;
+            const hindi = document.getElementById('hindiMeaning').innerText;
+            if (!savedWords.some(function(w) { return w.word.toLowerCase() === word.toLowerCase(); })) {
+                savedWords.push({ word: word, hindi: hindi, fullData: currentWordData });
+                localStorage.setItem('wordroot_saved', JSON.stringify(savedWords));
+                updateSavedUI();
+                alert(word + " dictionary mein save ho gaya!");
+            } else {
+                alert("Yeh word pehle se saved hai.");
+            }
+        }
+
+        function deleteSavedWord(index) {
+            savedWords.splice(index, 1);
+            localStorage.setItem('wordroot_saved', JSON.stringify(savedWords));
+            updateSavedUI();
+        }
+
+        function loadSavedWord(index) {
+            const item = savedWords[index];
+            closeModal('savedModal');
+            if (item.fullData) renderWordData(item.fullData);
+            else quickSearch(item.word);
+        }
+
+        function updateSavedUI() {
+            document.getElementById('savedCount').innerText = savedWords.length;
+            const list = document.getElementById('savedList');
+            if (savedWords.length === 0) {
+                list.innerHTML = '<li style="color:#64748b; text-align:center; padding:20px;">Abhi koi word save nahi hai.</li>';
+                return;
+            }
+            list.innerHTML = savedWords.map(function(item, index) {
+                return '<li class="saved-item"><div class="saved-item-info" onclick="loadSavedWord(' + index + ')"><strong style="color:white; text-transform:capitalize;">' + item.word + '</strong><span style="color:#94a3b8; display:block; font-size:11px;">' + item.hindi.split('(')[0] + '</span></div><button class="btn-del" onclick="deleteSavedWord(' + index + ')">🗑️</button></li>';
+            }).join('');
+        }
+
+        function switchLibTab(tab) {
+            currentLibTab = tab;
+            document.getElementById('tab-roots').style.background = (tab === 'roots') ? '#059669' : '#1e293b';
+            document.getElementById('tab-prefixes').style.background = (tab === 'prefixes') ? '#e11d48' : '#1e293b';
+            document.getElementById('tab-suffixes').style.background = (tab === 'suffixes') ? '#d97706' : '#1e293b';
+            document.getElementById('rootFilterInput').value = '';
+            renderRootLibrary('');
+        }
+
+        function renderRootLibrary(filterText = "") {
+            const container = document.getElementById('rootLibraryList');
+            let dataToUse = (typeof ALL_ROOTS_DATA !== 'undefined') ? ALL_ROOTS_DATA : [];
+            let textColor = '#34d399';
+
+            if (currentLibTab === 'prefixes') {
+                dataToUse = (typeof ALL_PREFIXES_DATA !== 'undefined') ? ALL_PREFIXES_DATA : [];
+                textColor = '#fb7185';
+            } else if (currentLibTab === 'suffixes') {
+                dataToUse = (typeof ALL_SUFFIXES_DATA !== 'undefined') ? ALL_SUFFIXES_DATA : [];
+                textColor = '#fbbf24';
+            }
+
+            document.getElementById('totalRootsCount').innerText = dataToUse.length;
+
+            const filtered = dataToUse.filter(function(item) {
+                const q = filterText.toLowerCase();
+                return item.root.toLowerCase().includes(q) || 
+                       item.meaning.toLowerCase().includes(q) || 
+                       item.ex.toLowerCase().includes(q);
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<p style="color:#64748b; text-align:center; padding:20px;">Koi result nahi mila.</p>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(function(item) {
+                return '<div class="saved-item"><div><strong style="color:' + textColor + '; font-size:14px;">' + item.root + '</strong><span style="color:#cbd5e1; display:block; font-size:12px;">' + item.meaning + '</span></div><button class="chip" onclick="quickSearch(\'' + item.ex + '\')">Try: ' + item.ex + ' ➔</button></div>';
+            }).join('');
+        }
+
+        function filterRootLibrary() {
+            const val = document.getElementById('rootFilterInput').value;
+            renderRootLibrary(val);
+        }
+        let quizScore = 0;
+        let quizTotal = 0;
+
+        function startQuiz(resetScore = true) {
+            if (resetScore) {
+                quizScore = 0;
+                quizTotal = 0;
+            }
+            document.querySelector('#quizModal h3').innerText = '🧠 Pro Vocab Quiz (Score: ' + quizScore + '/' + quizTotal + ')';
+
+            let pool = [];
+            if (typeof ALL_ROOTS_DATA !== 'undefined') {
+                ALL_ROOTS_DATA.forEach(function(item) {
+                    pool.push({ root: item.root, meaning: item.meaning, ex: item.ex || "", category: "🟢 ROOT WORD", color: "#34d399" });
+                });
+            }
+            if (typeof ALL_PREFIXES_DATA !== 'undefined') {
+                ALL_PREFIXES_DATA.forEach(function(item) {
+                    pool.push({ root: item.root, meaning: item.meaning, ex: item.ex || "", category: "🔴 PREFIX (उपसर्ग)", color: "#fb7185" });
+                });
+            }
+            if (typeof ALL_SUFFIXES_DATA !== 'undefined') {
+                ALL_SUFFIXES_DATA.forEach(function(item) {
+                    pool.push({ root: item.root, meaning: item.meaning, ex: item.ex || "", category: "🟡 SUFFIX (प्रत्यय)", color: "#fbbf24" });
+                });
+            }
+            savedWords.forEach(function(sw) {
+                pool.push({ root: sw.word, meaning: sw.hindi, ex: sw.word, category: "★ SAVED WORD", color: "#818cf8" });
+            });
+
+            if (pool.length < 4) {
+                return alert("Quiz ke liye data load nahi hua hai!");
+            }
+
+            const target = pool[Math.floor(Math.random() * pool.length)];
+            const correctAns = target.meaning.split('—')[0].trim();
+            let options = [correctAns];
+
+            while (options.length < 4) {
+                const randItem = pool[Math.floor(Math.random() * pool.length)];
+                const randAns = randItem.meaning.split('—')[0].trim();
+                if (!options.includes(randAns)) options.push(randAns);
+            }
+            options.sort(function() { return 0.5 - Math.random(); });
+
+            const html = '<div style="background:#0f172a; padding:14px; border-radius:10px; border:1px solid #334155; margin-bottom:12px;">' +
+                '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+                '<span style="font-size:11px; color:#94a3b8; font-weight:bold;">SELECT CORRECT MEANING (सही अर्थ चुनें)</span>' +
+                '<span style="font-size:11px; font-weight:bold; color:' + target.color + '; background:rgba(255,255,255,0.06); padding:2px 8px; border-radius:6px;">' + target.category + '</span></div>' +
+                '<div style="color:' + target.color + '; font-size:22px; font-weight:bold; text-transform:uppercase;">' + target.root + '</div></div>' +
+                options.map(function(opt) {
+                    const isCorrect = (opt === correctAns);
+                    return '<button class="quiz-opt" onclick="checkQuiz(this, ' + isCorrect + ', \'' + (target.ex || '') + '\')">' + opt + '</button>';
+                }).join('') +
+                '<div id="quizExtraInfo"></div>' +
+                '<button onclick="startQuiz(false)" class="btn-search" style="margin-top:8px; width:100%;">Next Question ➔</button>';
+
+            document.getElementById('quizBody').innerHTML = html;
+            openModal('quizModal');
+        }
+
+        function checkQuiz(btn, isCorrect, exampleWord) {
+            const allBtns = document.querySelectorAll('#quizBody .quiz-opt');
+            allBtns.forEach(function(b) { b.disabled = true; });
+
+            quizTotal++;
+            if (isCorrect) {
+                quizScore++;
+                btn.style.background = "#065f46";
+                btn.style.borderColor = "#34d399";
+                btn.innerText += "  ✅ Correct!";
+            } else {
+                btn.style.background = "#881337";
+                btn.style.borderColor = "#fb7185";
+                btn.innerText += "  ❌ Wrong";
+            }
+            document.querySelector('#quizModal h3').innerText = '🧠 Pro Vocab Quiz (Score: ' + quizScore + '/' + quizTotal + ')';
+
+            if (exampleWord) {
+                document.getElementById('quizExtraInfo').innerHTML = '<div style="background:rgba(99,102,241,0.12); border:1px solid #6366f1; padding:10px 12px; border-radius:8px; margin-top:8px; display:flex; justify-content:space-between; align-items:center;"><span style="font-size:13px; color:#e2e8f0;">💡 Example Word: <strong style="color:#818cf8; text-transform:capitalize;">' + exampleWord + '</strong></span><button class="chip" onclick="closeModal(\'quizModal\'); quickSearch(\'' + exampleWord + '\')">Full Breakdown ➔</button></div>';
+            }
+        }
+
+        async function exploreRoot(rootText) {
+            const cleanRoot = rootText.replace(/-/g, '').trim();
+            document.getElementById('quizBody').innerHTML = '<p style="text-align:center; padding:25px; color:#94a3b8;">⏳ <strong>"' + cleanRoot.toUpperCase() + '"</strong> root se banne wale shabdon ka board taiyar ho raha hai...</p>';
+            document.querySelector('#quizModal h3').innerText = '🌳 Root Word Family Board: "' + cleanRoot.toUpperCase() + '"';
+            openModal('quizModal');
+
+            const prompt = 'List 8 common and useful English words built from the root word "' + cleanRoot + '". For EACH word, break it down into its exact prefix, root(s), and suffix with short meanings, and give its Hindi meaning. Return ONLY valid JSON without markdown formatting: {"words": [{"word": "Thermal", "hindi": "ऊष्मीय / गर्म", "parts": [{"type": "root", "text": "Therm (गर्मी)"}, {"type": "suffix", "text": "-al (से संबंधित)"}]}]}';
+
+            try {
+                const response = await fetch("/api/search", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ word: cleanRoot, prompt: prompt })
+                });
+                const result = await response.json();
+                if (result.error) throw new Error(result.error.message);
+
+                let rawText = result.candidates[0].content.parts[0].text;
+                rawText = rawText.replace(/json/g, "").replace(/`/g, "").trim();
+                const data = JSON.parse(rawText);
+
+                const html = '<p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">Har shabd ke tukde (Prefix • Root • Suffix) ek hi board par dekhein:</p><div class="saved-list" style="max-height:350px; overflow-y:auto;">' +
+                    data.words.map(function(item) {
+                        const badges = item.parts.map(function(p) {
+                            let bg = 'rgba(16, 185, 129, 0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4)';
+                            if (p.type === 'prefix') bg = 'rgba(244, 63, 94, 0.2); color:#fb7185; border:1px solid rgba(244,63,94,0.4)';
+                            if (p.type === 'suffix') bg = 'rgba(245, 158, 11, 0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4)';
+                            return '<span style="padding:2px 7px; border-radius:6px; font-size:11px; ' + bg + '">' + p.text + '</span>';
+                        }).join(' <span style="color:#64748b;">+</span> ');
+
+                        return '<div class="saved-item" style="flex-direction:column; align-items:flex-start; gap:6px; cursor:pointer;" onclick="closeModal(\'quizModal\'); quickSearch(\'' + item.word + '\')">' +
+                            '<div style="display:flex; justify-content:space-between; width:100%; align-items:center;">' +
+                            '<strong style="color:#ffffff; font-size:15px;">' + item.word + ' <span style="color:#94a3b8; font-weight:normal; font-size:12px;">(' + item.hindi + ')</span></strong>' +
+                            '<span style="color:#818cf8; font-size:11px;">Detail ➔</span></div>' +
+                            '<div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">' + badges + '</div></div>';
+                    }).join('') + '</div>';
+
+                document.getElementById('quizBody').innerHTML = html;
+            } catch (err) {
+                document.getElementById('quizBody').innerHTML = '<p style="color:#fb7185;">Error: ' + err.message + '</p>';
+            }
+        }
+
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+    </script>
+</body>
+</html>
