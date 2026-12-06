@@ -3,6 +3,17 @@ import json
 import sqlite3
 import urllib.request
 from http.server import HTTPServer, SimpleHTTPRequestHandler
+import zipfile, zlib, struct
+if not os.path.exists("vocab.db") and os.path.exists("vocab.zip"):
+    with zipfile.ZipFile("vocab.zip", "r") as z:
+        z.extractall()
+
+for sz in (192, 512):
+    if not os.path.exists(f"icon-{sz}.png"):
+        raw = b"".join(b"\x00" + b"\x4f\x46\xe5\xff" * sz for _ in range(sz))
+        chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+        with open(f"icon-{sz}.png", "wb") as f:
+            f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", sz, sz, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
 
 def load_api_key():
     if os.environ.get("GEMINI_API_KEY"):
