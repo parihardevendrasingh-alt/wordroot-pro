@@ -536,8 +536,7 @@
         }
 
         function openModal(id) { document.getElementById(id).classList.add('active'); }
-        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-        stopAutoPlay();
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); stopAutoPlay(); }
         let autoPlayTimer = null;
         let autoPlayIndex = 0;
         let autoPlayList = [];
