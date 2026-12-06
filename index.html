@@ -492,10 +492,10 @@
             }
         }
 
-        async function exploreRoot(rootText) {
+            async function exploreRoot(rootText) {
             const cleanRoot = rootText.replace(/-/g, '').trim();
-            document.getElementById('quizBody').innerHTML = '<p style="text-align:center; padding:25px; color:#94a3b8;">⏳ <strong>"' + cleanRoot.toUpperCase() + '"</strong> root se banne wale shabdon ka board taiyar ho raha hai...</p>';
-            document.querySelector('#quizModal h3').innerText = '🌳 Root Word Family Board: "' + cleanRoot.toUpperCase() + '"';
+            document.getElementById('quizBody').innerHTML = '<p style="text-align:center; padding:25px; color:#94a3b8;">⏳ <strong>"' + cleanRoot.toUpperCase() + '"</strong> का विज़ुअल माइंड-मैप (Visual Root Web) बन रहा है...</p>';
+            document.querySelector('#quizModal h3').innerText = '🕸️ Visual Root Web: "' + cleanRoot.toUpperCase() + '"';
             openModal('quizModal');
 
             const prompt = 'List 8 common and useful English words built from the root word "' + cleanRoot + '". For EACH word, break it down into its exact prefix, root(s), and suffix with short meanings, and give its Hindi meaning. Return ONLY valid JSON without markdown formatting: {"words": [{"word": "Thermal", "hindi": "ऊष्मीय / गर्म", "parts": [{"type": "root", "text": "Therm (गर्मी)"}, {"type": "suffix", "text": "-al (से संबंधित)"}]}]}';
@@ -512,24 +512,41 @@
                 let rawText = result.candidates[0].content.parts[0].text;
                 rawText = rawText.replace(/json/g, "").replace(/`/g, "").trim();
                 const data = JSON.parse(rawText);
+                const words = data.words || [];
 
-                const html = '<p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">Har shabd ke tukde (Prefix • Root • Suffix) ek hi board par dekhein:</p><div class="saved-list" style="max-height:350px; overflow-y:auto;">' +
-                    data.words.map(function(item) {
+                let linesSvg = '';
+                let nodesHtml = '';
+                const total = words.length;
+
+                words.forEach(function(item, i) {
+                    const angle = (i / total) * 2 * Math.PI - (Math.PI / 2);
+                    const x = 50 + 36 * Math.cos(angle);
+                    const y = 50 + 36 * Math.sin(angle);
+                    linesSvg += '<line x1="50%" y1="50%" x2="' + x.toFixed(1) + '%" y2="' + y.toFixed(1) + '%" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.75" />';
+                    nodesHtml += '<button onclick="closeModal(\'quizModal\'); quickSearch(\'' + item.word + '\')" style="position:absolute; left:' + x.toFixed(1) + '%; top:' + y.toFixed(1) + '%; transform:translate(-50%,-50%); background:#1e293b; border:1.5px solid #34d399; color:#ffffff; padding:5px 9px; border-radius:14px; font-size:11px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.6); text-align:center; z-index:2; white-space:nowrap;">' +
+                        item.word + '<span style="display:block; font-size:9px; color:#94a3b8; font-weight:normal;">' + item.hindi.split('/')[0].trim() + '</span></button>';
+                });
+
+                const webHtml = '<div style="position:relative; width:100%; height:290px; background:radial-gradient(circle, #1e1b4b 0%, #0f172a 75%); border:1px solid #334155; border-radius:14px; margin-bottom:10px; overflow:hidden;">' +
+                    '<svg style="position:absolute; inset:0; width:100%; height:100%; z-index:1;">' + linesSvg + '</svg>' +
+                    '<div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:78px; height:78px; border-radius:50%; background:linear-gradient(135deg,#4f46e5,#10b981); display:flex; flex-direction:column; align-items:center; justify-content:center; color:white; font-weight:bold; font-size:13px; box-shadow:0 0 22px rgba(99,102,241,0.85); z-index:3; border:2px solid #ffffff; text-align:center; padding:4px;">' +
+                    cleanRoot.toUpperCase() + '<span style="font-size:8px; opacity:0.9;">CORE ROOT</span></div>' +
+                    nodesHtml + '</div>';
+
+                const listHtml = '<div class="saved-list" style="max-height:170px; overflow-y:auto;">' +
+                    words.map(function(item) {
                         const badges = item.parts.map(function(p) {
                             let bg = 'rgba(16, 185, 129, 0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4)';
                             if (p.type === 'prefix') bg = 'rgba(244, 63, 94, 0.2); color:#fb7185; border:1px solid rgba(244,63,94,0.4)';
                             if (p.type === 'suffix') bg = 'rgba(245, 158, 11, 0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4)';
                             return '<span style="padding:2px 7px; border-radius:6px; font-size:11px; ' + bg + '">' + p.text + '</span>';
                         }).join(' <span style="color:#64748b;">+</span> ');
-
-                        return '<div class="saved-item" style="flex-direction:column; align-items:flex-start; gap:6px; cursor:pointer;" onclick="closeModal(\'quizModal\'); quickSearch(\'' + item.word + '\')">' +
-                            '<div style="display:flex; justify-content:space-between; width:100%; align-items:center;">' +
-                            '<strong style="color:#ffffff; font-size:15px;">' + item.word + ' <span style="color:#94a3b8; font-weight:normal; font-size:12px;">(' + item.hindi + ')</span></strong>' +
-                            '<span style="color:#818cf8; font-size:11px;">Detail ➔</span></div>' +
-                            '<div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">' + badges + '</div></div>';
+                        return '<div class="saved-item" style="flex-direction:column; align-items:flex-start; gap:5px; cursor:pointer;" onclick="closeModal(\'quizModal\'); quickSearch(\'' + item.word + '\')">' +
+                            '<strong style="color:#ffffff; font-size:13px;">' + item.word + ' <span style="color:#94a3b8; font-weight:normal;">(' + item.hindi + ')</span></strong>' +
+                            '<div style="display:flex; flex-wrap:wrap; gap:4px;">' + badges + '</div></div>';
                     }).join('') + '</div>';
 
-                document.getElementById('quizBody').innerHTML = html;
+                document.getElementById('quizBody').innerHTML = webHtml + listHtml;
             } catch (err) {
                 document.getElementById('quizBody').innerHTML = '<p style="color:#fb7185;">Error: ' + err.message + '</p>';
             }
