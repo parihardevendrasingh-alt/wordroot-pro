@@ -113,12 +113,15 @@
             <input type="text" id="wordInput" placeholder="Koi bhi word likhein (Single ya Multi-root)..." value="Thermometer">
             <button onclick="searchWord()" class="btn-search">🔍 Search</button>
         </div>
-        <div class="nav-actions">
+            <div class="nav-actions">
+            <button onclick="openQuiz()" class="nav-btn" style="color:#fbbf24;">🏆 Quiz</button>
+            <button onclick="openStoryWeaver()" class="nav-btn" style="color:#c084fc;">📖 Story</button>
+            <button onclick="openFlashcards()" class="nav-btn" style="color:#34d399;">🃏 Cards</button>
             <button onclick="openModal('rootsModal')" class="nav-btn green">📚 A-Z Roots</button>
             <button onclick="openAudioMode()" class="nav-btn" style="color:#38bdf8;">🎧 Audio</button>
-            <button onclick="startQuiz()" class="nav-btn">🧠 Quiz</button>
-            <button onclick="openModal('savedModal')" class="nav-btn gold">★ Saved (<span id="savedCount">0</span>)</button>
+            <button onclick="openModal('savedModal')" class="nav-btn">★ Saved (<span id="savedCount">0</span>)</button>
         </div>
+
     </nav>
 
     <main>
@@ -575,8 +578,7 @@
                 document.getElementById('quizBody').innerHTML = '<div style="text-align:center; padding:15px;"><p style="color:#fb7185; margin-bottom:10px;">⚠️ एक बार फिर प्रयास करें (' + err.message + ')</p><button class="btn-search" onclick="exploreRoot(\'' + cleanRoot + '\')">🔄 Retry (पुनः प्रयास)</button></div>';
             }
         }
-
-
+        
         function openModal(id) { document.getElementById(id).classList.add('active'); }
         function closeModal(id) { document.getElementById(id).classList.remove('active'); stopAutoPlay(); }
         let autoPlayTimer = null;
@@ -595,7 +597,8 @@
         function speakNatural(text, lang, rateOffset, onDone) {
             const u = new SpeechSynthesisUtterance(text);
             u.lang = lang;
-            u.rate = Math.max(0.55, Math.min(1.15, teacherRate + (rateOffset || 0)));
+            const base = lang.startsWith('hi') ? (teacherRate + 0.08) : (teacherRate - 0.10);
+            u.rate = Math.max(0.55, Math.min(1.20, base + (rateOffset || 0)));
             u.pitch = 1.02;
             const best = getBestVoice(lang.split('-')[0]);
             if (best) u.voice = best;
@@ -611,20 +614,20 @@
             const boxes = document.querySelectorAll('#breakdownGrid .box');
 
             let steps = [
-                { text: "ध्यान से सुनिए... आज का शब्द है...", lang: "hi-IN", offset: 0.02, pause: 450 },
-                { text: word + ".", lang: "en-IN", offset: -0.08, pause: 750 },
-                { text: "आइए इसे टुकड़ों में समझते हैं...", lang: "hi-IN", offset: 0.02, pause: 500 }
+                { text: "ध्यान से सुनिए... आज का शब्द है...", lang: "hi-IN", offset: 0, pause: 400 },
+                { text: word + ".", lang: "en-IN", offset: -0.02, pause: 700 },
+                { text: "आइए इसे टुकड़ों में समझते हैं...", lang: "hi-IN", offset: 0, pause: 450 }
             ];
 
             boxes.forEach(function(box) {
                 const partWord = box.querySelector('.box-word').innerText.replace(/-/g, '');
                 const partMean = box.querySelector('.box-mean').innerText.split('(')[0].replace(/\//g, ' या ').trim();
-                steps.push({ text: partWord, lang: "en-IN", offset: -0.08, pause: 400 });
-                steps.push({ text: "जिसका मतलब है... " + partMean + "...", lang: "hi-IN", offset: 0, pause: 650 });
+                steps.push({ text: partWord, lang: "en-IN", offset: -0.02, pause: 350 });
+                steps.push({ text: "जिसका मतलब है... " + partMean + "...", lang: "hi-IN", offset: 0, pause: 600 });
             });
 
-            steps.push({ text: "इसलिए... " + word + " का पूरा हिंदी अर्थ हुआ...", lang: "hi-IN", offset: 0.02, pause: 500 });
-            steps.push({ text: hindi + ".", lang: "hi-IN", offset: -0.02, pause: 750 });
+            steps.push({ text: "इसलिए... " + word + " का पूरा हिंदी अर्थ हुआ...", lang: "hi-IN", offset: 0, pause: 450 });
+            steps.push({ text: hindi + ".", lang: "hi-IN", offset: 0, pause: 700 });
             steps.push({ text: "In English, it means... " + eng, lang: "en-IN", offset: 0, pause: 0 });
 
             let idx = 0;
@@ -638,6 +641,79 @@
                 });
             }
             playStep();
+        }
+
+        function openStoryWeaver() {
+            stopAutoPlay();
+            document.querySelector('#quizModal h3').innerText = '📖 Story & Context Weaver (कहानी से याद करें)';
+            const defaultWords = savedWords.length >= 2
+                ? savedWords.slice(0, 5).map(s => s.word).join(', ')
+                : 'Benevolent, Eloquent, Audible, Chronicle, Philanthropist';
+
+            document.getElementById('quizBody').innerHTML =
+                '<p style="font-size:12px; color:#94a3b8; margin-bottom:8px;">कोई भी 3 से 6 अंग्रेजी शब्द लिखें (या आपके Saved Words अपने आप आ गए हैं)—AI इन्हें मिलाकर एक मज़ेदार कहानी बनाएगा:</p>' +
+                '<input type="text" id="storyWordsInput" value="' + defaultWords + '" style="width:100%; padding:10px; border-radius:8px; background:#0f172a; border:1px solid #334155; color:white; margin-bottom:10px; font-size:13px;">' +
+                '<button class="btn-search" style="width:100%; background:#9333ea; margin-bottom:10px;" onclick="generateVocabStory()">✨ कहानी बनाएं (Weave Story)</button>' +
+                '<div id="storyResultBox" style="background:#0f172a; padding:14px; border-radius:10px; border:1px solid #334155; font-size:13px; color:#e2e8f0; line-height:1.6; max-height:240px; overflow-y:auto;">' +
+                '<span style="color:#64748b;">ऊपर बटन दबाते ही हिंदी-अंग्रेजी मिश्रित कहानी तैयार होगी...</span></div>';
+            openModal('quizModal');
+        }
+
+        async function generateVocabStory() {
+            const wordsStr = document.getElementById('storyWordsInput').value.trim();
+            if (!wordsStr) return;
+            const box = document.getElementById('storyResultBox');
+            box.innerHTML = '<p style="text-align:center; color:#c084fc;">⏳ आपकी शब्दों वाली रोचक कहानी बुनी जा रही है...</p>';
+
+            const prompt = 'Write a short, memorable 4-sentence story in simple Hindi mixed with these English words: ' + wordsStr + '. Bold the English words using <b>word</b> and put their short Hindi meaning in brackets right next to them. Return ONLY the story text without markdown code blocks.';
+            try {
+                const res = await fetch("/api/search", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ word: wordsStr, prompt: prompt })
+                });
+                const data = await res.json();
+                if (data.error) throw new Error(data.error.message);
+                const storyHtml = data.candidates[0].content.parts[0].text.replace(/\*\*(.*?)\*\*/g, '<b style="color:#fbbf24;">$1</b>');
+                const plainText = storyHtml.replace(/<[^>]*>/g, ' ');
+                box.innerHTML = '<div style="margin-bottom:10px;">' + storyHtml + '</div>' +
+                    '<button class="nav-btn" style="background:rgba(56,189,248,0.2); border-color:#38bdf8; color:#38bdf8;" onclick="speakNatural(\'' + plainText.replace(/'/g, "").replace(/\n/g, " ") + '\', \'hi-IN\', 0)">🔊 कहानी सुनें (Listen Story)</button>';
+            } catch (e) {
+                box.innerHTML = '<span style="color:#fb7185;">Error: ' + e.message + '</span>';
+            }
+        }
+        let flashIndex = 0;
+        let flashFlipped = false;
+        let flashDeck = [];
+
+        function openFlashcards() {
+            stopAutoPlay();
+            flashDeck = savedWords.length > 0
+                ? savedWords.map(s => ({ front: s.word, back: s.hindi, sub: s.formula || 'Saved Word' }))
+                : (typeof ALL_ROOTS_DATA !== 'undefined' ? ALL_ROOTS_DATA.slice(0, 30).map(r => ({ front: r.root, back: r.meaning, sub: 'Example: ' + r.ex })) : []);
+            flashIndex = 0;
+            flashFlipped = false;
+            document.querySelector('#quizModal h3').innerText = '🃏 Smart Flip Flashcards (' + flashDeck.length + ' Cards)';
+            renderFlashcard();
+            openModal('quizModal');
+        }
+
+        function renderFlashcard() {
+            if (!flashDeck.length) return;
+            const c = flashDeck[flashIndex % flashDeck.length];
+            const cardBg = flashFlipped ? 'linear-gradient(135deg,#064e3b,#0f172a)' : 'linear-gradient(135deg,#1e1b4b,#0f172a)';
+            const borderCol = flashFlipped ? '#34d399' : '#6366f1';
+            const content = flashFlipped
+                ? '<div style="font-size:11px; color:#34d399; margin-bottom:6px;">✅ अर्थ और सूत्र (Tap to Flip Back)</div><div style="font-size:20px; font-weight:bold; color:#ffffff; margin-bottom:6px;">' + c.back + '</div><div style="font-size:12px; color:#94a3b8;">' + c.sub + '</div>'
+                : '<div style="font-size:11px; color:#818cf8; margin-bottom:8px;">❓ कार्ड ' + ((flashIndex % flashDeck.length) + 1) + ' / ' + flashDeck.length + ' (अर्थ देखने के लिए टैप करें)</div><div style="font-size:26px; font-weight:bold; color:#ffffff; letter-spacing:1px;">' + c.front + '</div>';
+
+            document.getElementById('quizBody').innerHTML =
+                '<div onclick="flashFlipped=!flashFlipped; renderFlashcard();" style="background:' + cardBg + '; border:2px solid ' + borderCol + '; border-radius:16px; padding:32px 18px; text-align:center; min-height:170px; display:flex; flex-direction:column; justify-content:center; align-items:center; cursor:pointer; box-shadow:0 10px 25px rgba(0,0,0,0.4); transition:all 0.2s;">' + content + '</div>' +
+                '<div style="display:flex; gap:8px; margin-top:12px;">' +
+                '<button class="nav-btn" style="flex:1; padding:10px;" onclick="flashIndex=(flashIndex-1+flashDeck.length)%flashDeck.length; flashFlipped=false; renderFlashcard();">⬅️ पिछला</button>' +
+                '<button class="nav-btn" style="flex:1; padding:10px; color:#38bdf8;" onclick="speakNatural(\'' + c.front.replace(/'/g, "") + '\', \'en-IN\', 0)">🔊 सुनें</button>' +
+                '<button class="btn-search" style="flex:1; padding:10px;" onclick="flashIndex=(flashIndex+1)%flashDeck.length; flashFlipped=false; renderFlashcard();">अगला ➡️</button>' +
+                '</div>';
         }
 
         function setTeacherSpeed(val) {
@@ -697,7 +773,7 @@
                     '<div id="audioReveal" style="font-size:14px; color:#fbbf24;">⏳ 3.5 सेकंड में अर्थ सोचें...</div>';
             }
 
-            speakNatural(cleanRoot + (item.ex ? "... as in... " + item.ex : ""), 'en-IN', -0.06, function() {
+            speakNatural(cleanRoot + (item.ex ? "... as in... " + item.ex : ""), 'en-IN', 0, function() {
                 if (!isAutoPlaying) return;
                 autoPlayTimer = setTimeout(function() {
                     if (!isAutoPlaying) return;
@@ -719,7 +795,6 @@
             speechQueueTimers = [];
             window.speechSynthesis.cancel();
         }
-
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/sw.js');
         }
