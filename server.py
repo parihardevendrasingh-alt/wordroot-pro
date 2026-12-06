@@ -98,6 +98,47 @@ class VocabHandler(SimpleHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps({"words": results}).encode("utf-8"))
+        elif self.path == "/api/tts":
+            content_length = int(self.headers['Content-Length'])
+            post_data = json.loads(self.rfile.read(content_length))
+            segments = post_data.get("segments", [])
+            rate_pct = post_data.get("rate", "-12%")
+            voice = post_data.get("voice", "hi-IN-SwaraNeural")
+
+            import asyncio, edge_tts, io, re
+            ssml_parts = [f'<speak version="1.0" xmlns="http://w3.org" xml:lang="hi-IN"><voice name="{voice}"><prosody rate="{rate_pct}">']
+            for seg in segments:
+                txt = re.sub(r'[.,/#!$%\^&\*;:{}=\-_`~()\[\]"“”‘’?।]', ' ', seg.get("text", ""))
+                txt = re.sub(r'\s+', ' ', txt).strip()
+                if txt:
+                    ssml_parts.append(txt)
+                pause_ms = int(seg.get("pause", 0))
+                if pause_ms > 0:
+                    ssml_parts.append(f'<break time="{pause_ms}ms"/>')
+            ssml_parts.append('</prosody></voice></speak>')
+            ssml = "".join(ssml_parts)
+
+            async def gen_audio():
+                comm = edge_tts.Communicate(ssml, voice)
+                buf = io.BytesIO()
+                async for chunk in comm.stream():
+                    if chunk["type"] == "audio":
+                        buf.write(chunk["data"])
+                return buf.getvalue()
+
+            try:
+                audio_bytes = asyncio.run(gen_audio())
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Content-Length", str(len(audio_bytes)))
+                self.end_headers()
+                self.wfile.write(audio_bytes)
+            except Exception as e:
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": str(e)}).encode("utf-8"))
+
 
 port = int(os.environ.get("PORT", 8000))
 print(f"Server chal raha hai port {port} par...")
