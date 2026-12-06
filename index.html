@@ -675,13 +675,31 @@
                 const data = await res.json();
                 if (data.error) throw new Error(data.error.message);
                 const storyHtml = data.candidates[0].content.parts[0].text.replace(/\*\*(.*?)\*\*/g, '<b style="color:#fbbf24;">$1</b>');
-                const plainText = storyHtml.replace(/<[^>]*>/g, ' ');
+                const plainText = storyHtml.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+                window.currentStoryText = plainText;
                 box.innerHTML = '<div style="margin-bottom:10px;">' + storyHtml + '</div>' +
-                    '<button class="nav-btn" style="background:rgba(56,189,248,0.2); border-color:#38bdf8; color:#38bdf8;" onclick="speakNatural(\'' + plainText.replace(/'/g, "").replace(/\n/g, " ") + '\', \'hi-IN\', 0)">🔊 कहानी सुनें (Listen Story)</button>';
+                    '<button class="nav-btn" style="background:rgba(56,189,248,0.2); border-color:#38bdf8; color:#38bdf8;" onclick="speakStoryWithPauses()">🔊 कहानी सुनें (रुक-रुक कर)</button>';
             } catch (e) {
                 box.innerHTML = '<span style="color:#fb7185;">Error: ' + e.message + '</span>';
             }
         }
+
+        function speakStoryWithPauses() {
+            stopAutoPlay();
+            const text = window.currentStoryText || '';
+            const sentences = text.split(/(?<=[।.!?])\s+/).filter(s => s.trim().length > 0);
+            let idx = 0;
+            function nextSentence() {
+                if (idx >= sentences.length) return;
+                speakNatural(sentences[idx], 'hi-IN', -0.04, function() {
+                    idx++;
+                    const t = setTimeout(nextSentence, 900);
+                    speechQueueTimers.push(t);
+                });
+            }
+            nextSentence();
+        }
+
         let flashIndex = 0;
         let flashFlipped = false;
         let flashDeck = [];
@@ -698,12 +716,41 @@
             openModal('quizModal');
         }
 
-            function renderFlashcard() {
+        function speakFlashcardWithPauses() {
+            stopAutoPlay();
+            if (!flashDeck.length) return;
+            const c = flashDeck[flashIndex % flashDeck.length];
+            const parts = c.front.split('/').map(p => p.toLowerCase().replace(/-/g, '').trim()).filter(Boolean);
+            let steps = [];
+            parts.forEach(function(p, i) {
+                steps.push({ text: p + ".", lang: "en-IN", pause: 650 });
+                if (i < parts.length - 1) {
+                    steps.push({ text: "or...", lang: "en-IN", pause: 450 });
+                }
+            });
+            if (c.sub && c.sub.startsWith('Example:')) {
+                const exWord = c.sub.replace('Example:', '').trim();
+                steps.push({ text: "as in...", lang: "en-IN", pause: 500 });
+                steps.push({ text: exWord + ".", lang: "en-IN", pause: 0 });
+            }
+            let idx = 0;
+            function nextStep() {
+                if (idx >= steps.length) return;
+                const s = steps[idx];
+                speakNatural(s.text, s.lang, -0.05, function() {
+                    idx++;
+                    const t = setTimeout(nextStep, s.pause);
+                    speechQueueTimers.push(t);
+                });
+            }
+            nextStep();
+        }
+
+        function renderFlashcard() {
             if (!flashDeck.length) return;
             const c = flashDeck[flashIndex % flashDeck.length];
             const cardBg = flashFlipped ? 'linear-gradient(135deg,#064e3b,#0f172a)' : 'linear-gradient(135deg,#1e1b4b,#0f172a)';
             const borderCol = flashFlipped ? '#34d399' : '#6366f1';
-            const cleanSpeak = c.front.toLowerCase().replace(/\//g, ' or ').replace(/-/g, '') + (c.sub && c.sub.startsWith('Example:') ? ', as in ' + c.sub.replace('Example:', '').trim() : '');
             const content = flashFlipped
                 ? '<div style="font-size:11px; color:#34d399; margin-bottom:6px;">✅ अर्थ और सूत्र (वापस पलटने के लिए टैप करें)</div><div style="font-size:20px; font-weight:bold; color:#ffffff; margin-bottom:6px;">' + c.back + '</div><div style="font-size:12px; color:#94a3b8;">' + c.sub + '</div>'
                 : '<div style="font-size:11px; color:#a5b4fc; margin-bottom:8px;">💡 कार्ड ' + ((flashIndex % flashDeck.length) + 1) + ' / ' + flashDeck.length + ' (अर्थ देखने के लिए टैप करें)</div><div style="font-size:26px; font-weight:bold; color:#ffffff; letter-spacing:1px;">' + c.front + '</div>';
@@ -712,11 +759,10 @@
                 '<div onclick="flashFlipped=!flashFlipped; renderFlashcard();" style="background:' + cardBg + '; border:2px solid ' + borderCol + '; border-radius:16px; padding:32px 18px; text-align:center; min-height:170px; display:flex; flex-direction:column; justify-content:center; align-items:center; cursor:pointer; box-shadow:0 10px 25px rgba(0,0,0,0.4); transition:all 0.2s;">' + content + '</div>' +
                 '<div style="display:flex; gap:8px; margin-top:12px;">' +
                 '<button class="nav-btn" style="flex:1; padding:10px;" onclick="flashIndex=(flashIndex-1+flashDeck.length)%flashDeck.length; flashFlipped=false; renderFlashcard();">⬅️ पिछला</button>' +
-                '<button class="nav-btn" style="flex:1; padding:10px; color:#38bdf8;" onclick="speakNatural(\'' + cleanSpeak.replace(/'/g, "") + '\', \'en-IN\', 0)">🔊 सुनें</button>' +
+                '<button class="nav-btn" style="flex:1; padding:10px; color:#38bdf8;" onclick="speakFlashcardWithPauses()">🔊 सुनें</button>' +
                 '<button class="btn-search" style="flex:1; padding:10px;" onclick="flashIndex=(flashIndex+1)%flashDeck.length; flashFlipped=false; renderFlashcard();">अगला ➡️</button>' +
                 '</div>';
         }
-
 
         function setTeacherSpeed(val) {
             teacherRate = parseFloat(val);
