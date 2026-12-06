@@ -106,25 +106,23 @@ class VocabHandler(SimpleHTTPRequestHandler):
             voice = post_data.get("voice", "hi-IN-SwaraNeural")
 
             import asyncio, edge_tts, io, re
-            ssml_parts = [f'<speak version="1.0" xmlns="http://w3.org" xml:lang="hi-IN"><voice name="{voice}"><prosody rate="{rate_pct}">']
-            for seg in segments:
-                txt = re.sub(r'[.,/#!$%\^&\*;:{}=\-_`~()\[\]"“”‘’?।]', ' ', seg.get("text", ""))
-                txt = re.sub(r'\s+', ' ', txt).strip()
-                if txt:
-                    ssml_parts.append(txt)
-                pause_ms = int(seg.get("pause", 0))
-                if pause_ms > 0:
-                    ssml_parts.append(f'<break time="{pause_ms}ms"/>')
-            ssml_parts.append('</prosody></voice></speak>')
-            ssml = "".join(ssml_parts)
+            silence_frame = b'\xff\xf3\x44\xc4' + (b'\x00' * 100)
 
             async def gen_audio():
-                comm = edge_tts.Communicate(ssml, voice)
                 buf = io.BytesIO()
-                async for chunk in comm.stream():
-                    if chunk["type"] == "audio":
-                        buf.write(chunk["data"])
+                for seg in segments:
+                    txt = re.sub(r'[.,/#!$%\^&\*;:{}=\-_`~()\[\]"“”‘’?।<>]', ' ', seg.get("text", ""))
+                    txt = re.sub(r'\s+', ' ', txt).strip()
+                    if txt:
+                        comm = edge_tts.Communicate(txt, voice, rate=rate_pct)
+                        async for chunk in comm.stream():
+                            if chunk["type"] == "audio":
+                                buf.write(chunk["data"])
+                    pause_ms = int(seg.get("pause", 0))
+                    if pause_ms > 0:
+                        buf.write(silence_frame * max(1, pause_ms // 26))
                 return buf.getvalue()
+
 
             try:
                 audio_bytes = asyncio.run(gen_audio())
