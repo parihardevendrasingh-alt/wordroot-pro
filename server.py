@@ -9,11 +9,24 @@ if not os.path.exists("vocab.db") and os.path.exists("vocab.zip"):
         z.extractall()
 
 for sz in (192, 512):
-    if not os.path.exists(f"icon-{sz}.png"):
-        raw = b"".join(b"\x00" + b"\x4f\x46\xe5\xff" * sz for _ in range(sz))
-        chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
-        with open(f"icon-{sz}.png", "wb") as f:
-            f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", sz, sz, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+    rows = []
+    for y in range(sz):
+        row = bytearray([0])
+        nx, ny = y / sz, y / sz
+        for x in range(sz):
+            px, py = x / sz, y / sz
+            in_w = (0.28 <= py <= 0.72) and (
+                abs(px - (0.20 + (py - 0.28) * 0.28)) < 0.045 or
+                abs(px - (0.42 - (py - 0.28) * 0.22)) < 0.045 or
+                abs(px - (0.58 + (py - 0.28) * 0.22)) < 0.045 or
+                abs(px - (0.80 - (py - 0.28) * 0.28)) < 0.045
+            )
+            row.extend(b"\xff\xff\xff\xff" if in_w else b"\x4f\x46\xe5\xff")
+        rows.append(bytes(row))
+    raw = b"".join(rows)
+    chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    with open(f"icon-{sz}.png", "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", sz, sz, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
 
 def load_api_key():
     if os.environ.get("GEMINI_API_KEY"):
