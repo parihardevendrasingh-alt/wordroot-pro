@@ -594,16 +594,35 @@
                    voices.find(v => v.lang.includes(langPrefix)) || null;
         }
 
-        function speakNatural(text, lang, rateOffset, onDone) {
-            const u = new SpeechSynthesisUtterance(text);
-            u.lang = lang;
-            const base = lang.startsWith('hi') ? (teacherRate + 0.08) : (teacherRate - 0.10);
-            u.rate = Math.max(0.55, Math.min(1.20, base + (rateOffset || 0)));
-            u.pitch = 1.02;
-            const best = getBestVoice(lang.split('-')[0]);
-            if (best) u.voice = best;
-            if (onDone) u.onend = onDone;
-            window.speechSynthesis.speak(u);
+            function speakNatural(text, lang, rateOffset, onDone) {
+            const cleanText = (text || '').replace(/\(/g, ', ').replace(/\)/g, ', ');
+            const segments = cleanText.split(/([A-Za-z][A-Za-z0-9\s'-]*[A-Za-z0-9]|[A-Za-z])/).filter(p => p && p.trim().length > 0);
+            let segIdx = 0;
+
+            function playSegment() {
+                if (segIdx >= segments.length) {
+                    if (onDone) onDone();
+                    return;
+                }
+                const part = segments[segIdx].trim();
+                const isEng = /^[A-Za-z0-9\s'-]+$/.test(part);
+                const activeLang = isEng ? 'en-IN' : (lang || 'hi-IN');
+
+                const u = new SpeechSynthesisUtterance(part);
+                u.lang = activeLang;
+                const base = activeLang.startsWith('hi') ? (teacherRate + 0.08) : (teacherRate - 0.10);
+                u.rate = Math.max(0.55, Math.min(1.20, base + (rateOffset || 0)));
+                u.pitch = 1.00;
+                const best = getBestVoice(activeLang.split('-')[0]);
+                if (best) u.voice = best;
+
+                u.onend = function() {
+                    segIdx++;
+                    playSegment();
+                };
+                window.speechSynthesis.speak(u);
+            }
+            playSegment();
         }
 
         function explainWordAudio() {
@@ -659,13 +678,13 @@
             openModal('quizModal');
         }
 
-        async function generateVocabStory() {
+            async function generateVocabStory() {
             const wordsStr = document.getElementById('storyWordsInput').value.trim();
             if (!wordsStr) return;
             const box = document.getElementById('storyResultBox');
             box.innerHTML = '<p style="text-align:center; color:#c084fc;">⏳ आपकी शब्दों वाली रोचक कहानी बुनी जा रही है...</p>';
 
-            const prompt = 'Write a short, memorable 4-sentence story in simple Hindi mixed with these English words: ' + wordsStr + '. Bold the English words using <b>word</b> and put their short Hindi meaning in brackets right next to them. Return ONLY the story text without markdown code blocks.';
+            const prompt = 'Write a short, engaging 4-sentence story in pure Hindi (Devanagari script only, NO Hinglish) that naturally uses these English words: ' + wordsStr + '. Put each target English word in English letters followed by its short Hindi meaning in brackets like benevolent (दयालु). Return ONLY valid JSON without markdown: {"sentences": ["वाक्य 1...", "वाक्य 2...", "वाक्य 3...", "वाक्य 4..."]}';
             try {
                 const res = await fetch("/api/search", {
                     method: "POST",
@@ -674,11 +693,16 @@
                 });
                 const data = await res.json();
                 if (data.error) throw new Error(data.error.message);
-                const storyHtml = data.candidates[0].content.parts[0].text.replace(/\*\*(.*?)\*\*/g, '<b style="color:#fbbf24;">$1</b>');
-                const plainText = storyHtml.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-                window.currentStoryText = plainText;
-                box.innerHTML = '<div style="margin-bottom:10px;">' + storyHtml + '</div>' +
-                    '<button class="nav-btn" style="background:rgba(56,189,248,0.2); border-color:#38bdf8; color:#38bdf8;" onclick="speakStoryWithPauses()">🔊 कहानी सुनें (रुक-रुक कर)</button>';
+
+                const parsed = safeParseAIJson(data.candidates[0].content.parts[0].text);
+                window.currentStorySentences = parsed.sentences || [];
+
+                const storyHtml = window.currentStorySentences.map(function(s) {
+                    return s.replace(/([A-Za-z][A-Za-z-]*)/g, '<b style="color:#fbbf24;">$1</b>');
+                }).join(' ');
+
+                box.innerHTML = '<div style="margin-bottom:12px; font-size:14px; line-height:1.8;">' + storyHtml + '</div>' +
+                    '<button class="nav-btn" style="background:rgba(56,189,248,0.2); border-color:#38bdf8; color:#38bdf8;" onclick="speakStoryWithPauses()">🔊 कहानी सुनें</button>';
             } catch (e) {
                 box.innerHTML = '<span style="color:#fb7185;">Error: ' + e.message + '</span>';
             }
@@ -686,18 +710,19 @@
 
         function speakStoryWithPauses() {
             stopAutoPlay();
-            const text = window.currentStoryText || '';
-            const sentences = text.split(/(?<=[।.!?])\s+/).filter(s => s.trim().length > 0);
-            let idx = 0;
-            function nextSentence() {
-                if (idx >= sentences.length) return;
-                speakNatural(sentences[idx], 'hi-IN', -0.04, function() {
-                    idx++;
-                    const t = setTimeout(nextSentence, 900);
+            const sentences = window.currentStorySentences || [];
+            let sIdx = 0;
+
+            function playNextSentence() {
+                if (sIdx >= sentences.length) return;
+                const cleanSentence = sentences[sIdx].replace(/\(/g, ', यानी ').replace(/\)/g, ', ');
+                speakNatural(cleanSentence, 'hi-IN', 0, function() {
+                    sIdx++;
+                    const t = setTimeout(playNextSentence, 950);
                     speechQueueTimers.push(t);
                 });
             }
-            nextSentence();
+            playNextSentence();
         }
 
         let flashIndex = 0;
