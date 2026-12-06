@@ -586,80 +586,62 @@
         let autoPlayList = [];
         let isAutoPlaying = false;
         let speechQueueTimers = [];
-        let teacherRate = 0.80;
+        let teacherRate = 0.85;
+        let currentAudioObj = null;
+        const ttsAudioCache = {};
 
-        function getBestVoice(langPrefix) {
-            const voices = window.speechSynthesis.getVoices();
-            return voices.find(v => v.lang.includes(langPrefix) && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Neural'))) ||
-                   voices.find(v => v.lang.includes(langPrefix)) || null;
-        }
+        async function playStudioTTS(segments, onDone) {
+            stopAutoPlay();
+            const ratePct = Math.round((teacherRate - 1.0) * 100) + '%';
+            const cacheKey = ratePct + '|' + JSON.stringify(segments);
 
-            function speakNatural(text, lang, rateOffset, onDone) {
-            const cleanText = (text || '').replace(/\(/g, ', ').replace(/\)/g, ', ');
-            const segments = cleanText.split(/([A-Za-z][A-Za-z0-9\s'-]*[A-Za-z0-9]|[A-Za-z])/).filter(p => p && p.trim().length > 0);
-            let segIdx = 0;
-
-            function playSegment() {
-                if (segIdx >= segments.length) {
-                    if (onDone) onDone();
-                    return;
+            try {
+                let audioUrl = ttsAudioCache[cacheKey];
+                if (!audioUrl) {
+                    const res = await fetch('/api/tts', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ segments: segments, rate: ratePct, voice: 'hi-IN-SwaraNeural' })
+                    });
+                    if (!res.ok) throw new Error('TTS Server busy');
+                    const blob = await res.blob();
+                    audioUrl = URL.createObjectURL(blob);
+                    ttsAudioCache[cacheKey] = audioUrl;
                 }
-                const part = segments[segIdx].trim();
-                const isEng = /^[A-Za-z0-9\s'-]+$/.test(part);
-                const activeLang = isEng ? 'en-IN' : (lang || 'hi-IN');
-
-                const u = new SpeechSynthesisUtterance(part);
-                u.lang = activeLang;
-                const base = activeLang.startsWith('hi') ? (teacherRate + 0.08) : (teacherRate - 0.10);
-                u.rate = Math.max(0.55, Math.min(1.20, base + (rateOffset || 0)));
-                u.pitch = 1.00;
-                const best = getBestVoice(activeLang.split('-')[0]);
-                if (best) u.voice = best;
-
-                u.onend = function() {
-                    segIdx++;
-                    playSegment();
-                };
-                window.speechSynthesis.speak(u);
+                const audio = new Audio(audioUrl);
+                currentAudioObj = audio;
+                if (onDone) audio.onended = onDone;
+                await audio.play();
+            } catch (e) {
+                console.error('Studio TTS Error:', e);
+                if (onDone) onDone();
             }
-            playSegment();
         }
 
         function explainWordAudio() {
-            stopAutoPlay();
             const word = document.getElementById('displayWord').innerText;
             const hindi = document.getElementById('hindiMeaning').innerText.split('(')[0].trim();
             const eng = document.getElementById('englishMeaning').innerText;
             const boxes = document.querySelectorAll('#breakdownGrid .box');
 
-            let steps = [
-                { text: "ध्यान से सुनिए... आज का शब्द है...", lang: "hi-IN", offset: 0, pause: 400 },
-                { text: word + ".", lang: "en-IN", offset: -0.02, pause: 700 },
-                { text: "आइए इसे टुकड़ों में समझते हैं...", lang: "hi-IN", offset: 0, pause: 450 }
+            let segments = [
+                { text: "ध्यान से सुनिए आज का शब्द है", pause: 450 },
+                { text: word, pause: 750 },
+                { text: "आइए इसे टुकड़ों में समझते हैं", pause: 500 }
             ];
 
             boxes.forEach(function(box) {
-                const partWord = box.querySelector('.box-word').innerText.replace(/-/g, '');
+                const partWord = box.querySelector('.box-word').innerText.replace(/-/g, '').toLowerCase();
                 const partMean = box.querySelector('.box-mean').innerText.split('(')[0].replace(/\//g, ' या ').trim();
-                steps.push({ text: partWord, lang: "en-IN", offset: -0.02, pause: 350 });
-                steps.push({ text: "जिसका मतलब है... " + partMean + "...", lang: "hi-IN", offset: 0, pause: 600 });
+                segments.push({ text: partWord, pause: 400 });
+                segments.push({ text: "जिसका मतलब है " + partMean, pause: 650 });
             });
 
-            steps.push({ text: "इसलिए... " + word + " का पूरा हिंदी अर्थ हुआ...", lang: "hi-IN", offset: 0, pause: 450 });
-            steps.push({ text: hindi + ".", lang: "hi-IN", offset: 0, pause: 700 });
-            steps.push({ text: "In English, it means... " + eng, lang: "en-IN", offset: 0, pause: 0 });
+            segments.push({ text: "इसलिए " + word + " का पूरा हिंदी अर्थ हुआ", pause: 450 });
+            segments.push({ text: hindi, pause: 750 });
+            segments.push({ text: "In English it means " + eng, pause: 0 });
 
-            let idx = 0;
-            function playStep() {
-                if (idx >= steps.length) return;
-                const s = steps[idx];
-                speakNatural(s.text, s.lang, s.offset, function() {
-                    idx++;
-                    const t = setTimeout(playStep, s.pause);
-                    speechQueueTimers.push(t);
-                });
-            }
-            playStep();
+            playStudioTTS(segments);
         }
 
         function openStoryWeaver() {
@@ -678,13 +660,13 @@
             openModal('quizModal');
         }
 
-            async function generateVocabStory() {
+        async function generateVocabStory() {
             const wordsStr = document.getElementById('storyWordsInput').value.trim();
             if (!wordsStr) return;
             const box = document.getElementById('storyResultBox');
             box.innerHTML = '<p style="text-align:center; color:#c084fc;">⏳ आपकी शब्दों वाली रोचक कहानी बुनी जा रही है...</p>';
 
-            const prompt = 'Write a short, engaging 4-sentence story in pure Hindi (Devanagari script only, NO Hinglish) that naturally uses these English words: ' + wordsStr + '. Put each target English word in English letters followed by its short Hindi meaning in brackets like benevolent (दयालु). Return ONLY valid JSON without markdown: {"sentences": ["वाक्य 1...", "वाक्य 2...", "वाक्य 3...", "वाक्य 4..."]}';
+            const prompt = 'Write a short, engaging 4-sentence story in pure Hindi (Devanagari script only) embedding these English words: ' + wordsStr + '. Put each English word followed by its short Hindi meaning in brackets like benevolent (दयालु). Return ONLY valid JSON without markdown: {"sentences": ["वाक्य 1", "वाक्य 2", "वाक्य 3", "वाक्य 4"]}';
             try {
                 const res = await fetch("/api/search", {
                     method: "POST",
@@ -702,30 +684,24 @@
                 }).join(' ');
 
                 box.innerHTML = '<div style="margin-bottom:12px; font-size:14px; line-height:1.8;">' + storyHtml + '</div>' +
-                    '<button class="nav-btn" style="background:rgba(56,189,248,0.2); border-color:#38bdf8; color:#38bdf8;" onclick="speakStoryWithPauses()">🔊 कहानी सुनें</button>';
+                    '<button id="storyPlayBtn" class="nav-btn" style="background:rgba(56,189,248,0.2); border-color:#38bdf8; color:#38bdf8;" onclick="speakStoryWithPauses()">🔊 कहानी सुनें (Studio Voice)</button>';
             } catch (e) {
                 box.innerHTML = '<span style="color:#fb7185;">Error: ' + e.message + '</span>';
             }
         }
 
-        function speakStoryWithPauses() {
-            stopAutoPlay();
-            const sentences = window.currentStorySentences || [];
-            let sIdx = 0;
-
-            function playNextSentence() {
-                if (sIdx >= sentences.length) return;
-                const cleanSentence = sentences[sIdx].replace(/\(/g, ', यानी ').replace(/\)/g, ', ');
-                speakNatural(cleanSentence, 'hi-IN', 0, function() {
-                    sIdx++;
-                    const t = setTimeout(playNextSentence, 950);
-                    speechQueueTimers.push(t);
-                });
-            }
-            playNextSentence();
+        async function speakStoryWithPauses() {
+            const btn = document.getElementById('storyPlayBtn');
+            if (btn) btn.innerText = '⏳ ऑडियो तैयार हो रहा है...';
+            const segments = (window.currentStorySentences || []).map(function(s) {
+                return { text: s.replace(/\(/g, ' यानी ').replace(/\)/g, ' '), pause: 850 };
+            });
+            await playStudioTTS(segments, function() {
+                if (btn) btn.innerText = '🔊 कहानी सुनें (Studio Voice)';
+            });
+            if (btn) btn.innerText = '🔊 बोल रही है...';
         }
-
-        let flashIndex = 0;
+                let flashIndex = 0;
         let flashFlipped = false;
         let flashDeck = [];
 
@@ -742,33 +718,22 @@
         }
 
         function speakFlashcardWithPauses() {
-            stopAutoPlay();
             if (!flashDeck.length) return;
             const c = flashDeck[flashIndex % flashDeck.length];
             const parts = c.front.split('/').map(p => p.toLowerCase().replace(/-/g, '').trim()).filter(Boolean);
-            let steps = [];
+            let segments = [];
             parts.forEach(function(p, i) {
-                steps.push({ text: p + ".", lang: "en-IN", pause: 650 });
+                segments.push({ text: p, pause: 650 });
                 if (i < parts.length - 1) {
-                    steps.push({ text: "or...", lang: "en-IN", pause: 450 });
+                    segments.push({ text: "or", pause: 450 });
                 }
             });
             if (c.sub && c.sub.startsWith('Example:')) {
                 const exWord = c.sub.replace('Example:', '').trim();
-                steps.push({ text: "as in...", lang: "en-IN", pause: 500 });
-                steps.push({ text: exWord + ".", lang: "en-IN", pause: 0 });
+                segments.push({ text: "as in", pause: 500 });
+                segments.push({ text: exWord, pause: 0 });
             }
-            let idx = 0;
-            function nextStep() {
-                if (idx >= steps.length) return;
-                const s = steps[idx];
-                speakNatural(s.text, s.lang, -0.05, function() {
-                    idx++;
-                    const t = setTimeout(nextStep, s.pause);
-                    speechQueueTimers.push(t);
-                });
-            }
-            nextStep();
+            playStudioTTS(segments);
         }
 
         function renderFlashcard() {
@@ -797,12 +762,12 @@
 
         function openAudioMode() {
             stopAutoPlay();
-            document.querySelector('#quizModal h3').innerText = '🎧 Hands-Free Audio Revision Guru';
+            document.querySelector('#quizModal h3').innerText = '🎧 Hands-Free Studio Audio Guru';
             document.getElementById('quizBody').innerHTML =
-                '<p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">शांत शिक्षक शैली में सुनकर याद करें (पहले शब्द बोलेगा, 3.5 सेकंड बाद हिंदी अर्थ):</p>' +
+                '<p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">एक ही मधुर शिक्षक आवाज़ में सुनकर याद करें (पहले शब्द बोलेगा, 3.5 सेकंड बाद हिंदी अर्थ):</p>' +
                 '<div style="background:#0f172a; padding:8px 12px; border-radius:8px; border:1px solid #334155; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:10px;">' +
                 '<span style="font-size:12px; color:#cbd5e1;">🐢 बोलने की गति (Speed):</span>' +
-                '<input type="range" min="0.60" max="1.05" step="0.05" value="' + teacherRate + '" oninput="setTeacherSpeed(this.value)" style="flex:1;">' +
+                '<input type="range" min="0.70" max="1.15" step="0.05" value="' + teacherRate + '" oninput="setTeacherSpeed(this.value)" style="flex:1;">' +
                 '<span id="speedLabel" style="font-size:12px; color:#38bdf8; font-weight:bold;">' + teacherRate.toFixed(2) + 'x</span></div>' +
                 '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">' +
                 '<button class="btn-search" style="background:#059669;" onclick="startAutoPlay(\'roots\')">🟢 Play Roots</button>' +
@@ -836,7 +801,7 @@
         function playNextAudioItem() {
             if (!isAutoPlaying || autoPlayList.length === 0) return;
             const item = autoPlayList[autoPlayIndex % autoPlayList.length];
-            const cleanRoot = item.root.replace(/\//g, ' or ').replace(/-/g, '');
+            const cleanRoot = item.root.toLowerCase().replace(/\//g, ' or ').replace(/-/g, '').trim();
             const cleanMeaning = item.meaning.split('(')[0].trim();
 
             const box = document.getElementById('audioPlayerBox');
@@ -846,16 +811,22 @@
                     '<div id="audioReveal" style="font-size:14px; color:#fbbf24;">⏳ 3.5 सेकंड में अर्थ सोचें...</div>';
             }
 
-            speakNatural(cleanRoot + (item.ex ? "... as in... " + item.ex : ""), 'en-IN', 0, function() {
+            let introSegs = [{ text: cleanRoot, pause: 550 }];
+            if (item.ex) {
+                introSegs.push({ text: "as in", pause: 450 });
+                introSegs.push({ text: item.ex, pause: 0 });
+            }
+
+            playStudioTTS(introSegs, function() {
                 if (!isAutoPlaying) return;
                 autoPlayTimer = setTimeout(function() {
                     if (!isAutoPlaying) return;
                     const rev = document.getElementById('audioReveal');
                     if (rev) rev.innerHTML = '<span style="color:#34d399; font-weight:bold;">' + item.meaning + '</span>';
-                    speakNatural("इसका अर्थ है... " + cleanMeaning, 'hi-IN', 0, function() {
+                    playStudioTTS([{ text: "इसका अर्थ है " + cleanMeaning, pause: 0 }], function() {
                         if (!isAutoPlaying) return;
                         autoPlayIndex++;
-                        autoPlayTimer = setTimeout(playNextAudioItem, 1800);
+                        autoPlayTimer = setTimeout(playNextAudioItem, 1600);
                     });
                 }, 3500);
             });
@@ -866,8 +837,13 @@
             if (autoPlayTimer) clearTimeout(autoPlayTimer);
             speechQueueTimers.forEach(function(t) { clearTimeout(t); });
             speechQueueTimers = [];
+            if (currentAudioObj) {
+                currentAudioObj.pause();
+                currentAudioObj = null;
+            }
             window.speechSynthesis.cancel();
         }
+
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/sw.js');
         }
