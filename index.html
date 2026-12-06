@@ -492,28 +492,24 @@
             }
         }
 
-            async function exploreRoot(rootText) {
+        function safeParseAIJson(rawText) {
+            let cleaned = rawText.replace(/```json/gi, "").replace(/```/g, "").trim();
+            const firstBrace = cleaned.indexOf('{');
+            const lastBrace = cleaned.lastIndexOf('}');
+            if (firstBrace !== -1 && lastBrace !== -1) {
+                cleaned = cleaned.substring(firstBrace, lastBrace + 1);
+            }
+            cleaned = cleaned.replace(/[\r\n]+/g, " ");
+            return JSON.parse(cleaned);
+        }
+
+        async function exploreRoot(rootText) {
             const cleanRoot = rootText.replace(/-/g, '').trim();
-            document.getElementById('quizBody').innerHTML = '<p style="text-align:center; padding:25px; color:#94a3b8;">⏳ <strong>"' + cleanRoot.toUpperCase() + '"</strong> का विज़ुअल माइंड-मैप (Visual Root Web) बन रहा है...</p>';
+            const cacheKey = 'root_web_' + cleanRoot.toLowerCase();
             document.querySelector('#quizModal h3').innerText = '🕸️ Visual Root Web: "' + cleanRoot.toUpperCase() + '"';
             openModal('quizModal');
 
-            const prompt = 'List 8 common and useful English words built from the root word "' + cleanRoot + '". For EACH word, break it down into its exact prefix, root(s), and suffix with short meanings, and give its Hindi meaning. Return ONLY valid JSON without markdown formatting: {"words": [{"word": "Thermal", "hindi": "ऊष्मीय / गर्म", "parts": [{"type": "root", "text": "Therm (गर्मी)"}, {"type": "suffix", "text": "-al (से संबंधित)"}]}]}';
-
-            try {
-                const response = await fetch("/api/search", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ word: cleanRoot, prompt: prompt })
-                });
-                const result = await response.json();
-                if (result.error) throw new Error(result.error.message);
-
-                let rawText = result.candidates[0].content.parts[0].text;
-                rawText = rawText.replace(/json/g, "").replace(/`/g, "").trim();
-                const data = JSON.parse(rawText);
-                const words = data.words || [];
-
+            function renderWebBoard(words) {
                 let linesSvg = '';
                 let nodesHtml = '';
                 const total = words.length;
@@ -523,8 +519,8 @@
                     const x = 50 + 36 * Math.cos(angle);
                     const y = 50 + 36 * Math.sin(angle);
                     linesSvg += '<line x1="50%" y1="50%" x2="' + x.toFixed(1) + '%" y2="' + y.toFixed(1) + '%" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.75" />';
-                    nodesHtml += '<button onclick="closeModal(\'quizModal\'); quickSearch(\'' + item.word + '\')" style="position:absolute; left:' + x.toFixed(1) + '%; top:' + y.toFixed(1) + '%; transform:translate(-50%,-50%); background:#1e293b; border:1.5px solid #34d399; color:#ffffff; padding:5px 9px; border-radius:14px; font-size:11px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.6); text-align:center; z-index:2; white-space:nowrap;">' +
-                        item.word + '<span style="display:block; font-size:9px; color:#94a3b8; font-weight:normal;">' + item.hindi.split('/')[0].trim() + '</span></button>';
+                    nodesHtml += '<button onclick="closeModal(\'quizModal\'); quickSearch(\'' + item.word.replace(/'/g, "") + '\')" style="position:absolute; left:' + x.toFixed(1) + '%; top:' + y.toFixed(1) + '%; transform:translate(-50%,-50%); background:#1e293b; border:1.5px solid #34d399; color:#ffffff; padding:5px 9px; border-radius:14px; font-size:11px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.6); text-align:center; z-index:2; white-space:nowrap;">' +
+                        item.word + '<span style="display:block; font-size:9px; color:#94a3b8; font-weight:normal;">' + (item.hindi || '').split('/')[0].trim() + '</span></button>';
                 });
 
                 const webHtml = '<div style="position:relative; width:100%; height:290px; background:radial-gradient(circle, #1e1b4b 0%, #0f172a 75%); border:1px solid #334155; border-radius:14px; margin-bottom:10px; overflow:hidden;">' +
@@ -535,22 +531,51 @@
 
                 const listHtml = '<div class="saved-list" style="max-height:170px; overflow-y:auto;">' +
                     words.map(function(item) {
-                        const badges = item.parts.map(function(p) {
+                        const badges = (item.parts || []).map(function(p) {
                             let bg = 'rgba(16, 185, 129, 0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4)';
                             if (p.type === 'prefix') bg = 'rgba(244, 63, 94, 0.2); color:#fb7185; border:1px solid rgba(244,63,94,0.4)';
                             if (p.type === 'suffix') bg = 'rgba(245, 158, 11, 0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4)';
                             return '<span style="padding:2px 7px; border-radius:6px; font-size:11px; ' + bg + '">' + p.text + '</span>';
                         }).join(' <span style="color:#64748b;">+</span> ');
-                        return '<div class="saved-item" style="flex-direction:column; align-items:flex-start; gap:5px; cursor:pointer;" onclick="closeModal(\'quizModal\'); quickSearch(\'' + item.word + '\')">' +
-                            '<strong style="color:#ffffff; font-size:13px;">' + item.word + ' <span style="color:#94a3b8; font-weight:normal;">(' + item.hindi + ')</span></strong>' +
+                        return '<div class="saved-item" style="flex-direction:column; align-items:flex-start; gap:5px; cursor:pointer;" onclick="closeModal(\'quizModal\'); quickSearch(\'' + item.word.replace(/'/g, "") + '\')">' +
+                            '<strong style="color:#ffffff; font-size:13px;">' + item.word + ' <span style="color:#94a3b8; font-weight:normal;">(' + (item.hindi || '') + ')</span></strong>' +
                             '<div style="display:flex; flex-wrap:wrap; gap:4px;">' + badges + '</div></div>';
                     }).join('') + '</div>';
 
                 document.getElementById('quizBody').innerHTML = webHtml + listHtml;
+            }
+
+            const cached = localStorage.getItem(cacheKey);
+            if (cached) {
+                try {
+                    renderWebBoard(JSON.parse(cached));
+                    return;
+                } catch (e) {}
+            }
+
+            document.getElementById('quizBody').innerHTML = '<p style="text-align:center; padding:25px; color:#94a3b8;">⏳ <strong>"' + cleanRoot.toUpperCase() + '"</strong> का विज़ुअल माइंड-मैप बन रहा है...</p>';
+
+            const prompt = 'List 8 common English words built from root "' + cleanRoot + '". Return ONLY valid compact JSON without newlines or internal double quotes: {"words":[{"word":"Speedometer","hindi":"गतिमापी","parts":[{"type":"root","text":"Speed (गति)"},{"type":"root","text":"Meter (माप)"}]}]}';
+
+            try {
+                const response = await fetch("/api/search", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ word: cleanRoot, prompt: prompt })
+                });
+                const result = await response.json();
+                if (result.error) throw new Error(result.error.message);
+
+                const rawText = result.candidates[0].content.parts[0].text;
+                const data = safeParseAIJson(rawText);
+                const words = data.words || [];
+                localStorage.setItem(cacheKey, JSON.stringify(words));
+                renderWebBoard(words);
             } catch (err) {
-                document.getElementById('quizBody').innerHTML = '<p style="color:#fb7185;">Error: ' + err.message + '</p>';
+                document.getElementById('quizBody').innerHTML = '<div style="text-align:center; padding:15px;"><p style="color:#fb7185; margin-bottom:10px;">⚠️ एक बार फिर प्रयास करें (' + err.message + ')</p><button class="btn-search" onclick="exploreRoot(\'' + cleanRoot + '\')">🔄 Retry (पुनः प्रयास)</button></div>';
             }
         }
+
 
         function openModal(id) { document.getElementById(id).classList.add('active'); }
         function closeModal(id) { document.getElementById(id).classList.remove('active'); stopAutoPlay(); }
