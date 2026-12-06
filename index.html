@@ -115,6 +115,7 @@
         </div>
         <div class="nav-actions">
             <button onclick="openModal('rootsModal')" class="nav-btn green">📚 A-Z Roots</button>
+            <button onclick="openAudioMode()" class="nav-btn" style="color:#38bdf8;">🎧 Audio</button>
             <button onclick="startQuiz()" class="nav-btn">🧠 Quiz</button>
             <button onclick="openModal('savedModal')" class="nav-btn gold">★ Saved (<span id="savedCount">0</span>)</button>
         </div>
@@ -126,6 +127,7 @@
                 <div class="word-info">
                     <h2 id="displayWord">Thermometer</h2>
                     <button onclick="speakWord()" class="btn-speak" title="Listen">🔊</button>
+                    <button onclick="explainWordAudio()" class="nav-btn" style="background:rgba(56,189,248,0.15); border-color:#38bdf8; color:#38bdf8;">🎙️ Audio Guru</button>
                     <span id="phonetic" class="phonetic">/θəˈmɒmɪtə/</span>
                 </div>
                 <button onclick="saveCurrentWord()" class="btn-bookmark">🔖 Save Word</button>
@@ -535,6 +537,115 @@
 
         function openModal(id) { document.getElementById(id).classList.add('active'); }
         function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        stopAutoPlay();
+        let autoPlayTimer = null;
+        let autoPlayIndex = 0;
+        let autoPlayList = [];
+        let isAutoPlaying = false;
+
+        function speakText(text, lang, callback) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = lang || 'hi-IN';
+            u.rate = 0.95;
+            if (callback) u.onend = callback;
+            window.speechSynthesis.speak(u);
+        }
+
+        function explainWordAudio() {
+            const word = document.getElementById('displayWord').innerText;
+            const formula = document.getElementById('formulaBar').innerText.replace('🧮', '').trim();
+            const hindi = document.getElementById('hindiMeaning').innerText;
+            const eng = document.getElementById('englishMeaning').innerText;
+
+            const u1 = new SpeechSynthesisUtterance("Word is " + word + ".");
+            u1.lang = 'en-US';
+            const u2 = new SpeechSynthesisUtterance("इसका सूत्र है: " + formula + ". और इसका हिंदी अर्थ है: " + hindi);
+            u2.lang = 'hi-IN';
+            u2.rate = 0.95;
+            const u3 = new SpeechSynthesisUtterance("In English, it means: " + eng);
+            u3.lang = 'en-US';
+
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(u1);
+            window.speechSynthesis.speak(u2);
+            window.speechSynthesis.speak(u3);
+        }
+
+        function openAudioMode() {
+            stopAutoPlay();
+            document.querySelector('#quizModal h3').innerText = '🎧 Hands-Free Audio Revision Guru';
+            document.getElementById('quizBody').innerHTML =
+                '<p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">सफ़र या वॉक करते समय बिना स्क्रीन देखे सुनकर याद करें (पहले शब्द बोलेगा, 3 सेकंड बाद हिंदी अर्थ):</p>' +
+                '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">' +
+                '<button class="btn-search" style="background:#059669;" onclick="startAutoPlay(\'roots\')">🟢 Play Roots</button>' +
+                '<button class="btn-search" style="background:#e11d48;" onclick="startAutoPlay(\'prefixes\')">🔴 Play Prefixes</button>' +
+                '<button class="btn-search" style="background:#d97706;" onclick="startAutoPlay(\'suffixes\')">🟡 Play Suffixes</button>' +
+                '<button class="btn-search" style="background:#4f46e5;" onclick="startAutoPlay(\'saved\')">★ Play Saved</button>' +
+                '</div>' +
+                '<div id="audioPlayerBox" style="background:#0f172a; padding:16px; border-radius:12px; border:1px solid #334155; text-align:center; min-height:110px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:8px;">' +
+                '<span style="color:#64748b; font-size:13px;">ऊपर से कोई भी एक श्रेणी चुनें 👆</span>' +
+                '</div>' +
+                '<button onclick="stopAutoPlay()" class="btn-del" style="width:100%; padding:10px; margin-top:10px; font-size:13px; font-weight:bold;">⏹️ Stop Audio (रोकें)</button>';
+            openModal('quizModal');
+        }
+
+        function startAutoPlay(type) {
+            stopAutoPlay();
+            if (type === 'roots') autoPlayList = (typeof ALL_ROOTS_DATA !== 'undefined') ? ALL_ROOTS_DATA : [];
+            else if (type === 'prefixes') autoPlayList = (typeof ALL_PREFIXES_DATA !== 'undefined') ? ALL_PREFIXES_DATA : [];
+            else if (type === 'suffixes') autoPlayList = (typeof ALL_SUFFIXES_DATA !== 'undefined') ? ALL_SUFFIXES_DATA : [];
+            else if (type === 'saved') autoPlayList = savedWords.map(function(s) { return { root: s.word, meaning: s.hindi, ex: s.word }; });
+
+            if (!autoPlayList || autoPlayList.length === 0) {
+                document.getElementById('audioPlayerBox').innerHTML = '<span style="color:#fb7185;">इस श्रेणी में अभी कोई शब्द नहीं है!</span>';
+                return;
+            }
+            autoPlayIndex = Math.floor(Math.random() * autoPlayList.length);
+            isAutoPlaying = true;
+            playNextAudioItem();
+        }
+
+        function playNextAudioItem() {
+            if (!isAutoPlaying || autoPlayList.length === 0) return;
+            const item = autoPlayList[autoPlayIndex % autoPlayList.length];
+            const cleanRoot = item.root.replace(/\//g, ' or ').replace(/-/g, '');
+            const cleanMeaning = item.meaning.split('(')[0].trim();
+
+            const box = document.getElementById('audioPlayerBox');
+            if (box) {
+                box.innerHTML = '<span style="font-size:11px; color:#38bdf8; text-transform:uppercase;">🔊 Now Playing (' + ((autoPlayIndex % autoPlayList.length) + 1) + '/' + autoPlayList.length + ')</span>' +
+                    '<div style="font-size:22px; font-weight:bold; color:#ffffff;">' + item.root + '</div>' +
+                    '<div id="audioReveal" style="font-size:14px; color:#fbbf24;">⏳ 3 सेकंड में अर्थ सोचें...</div>';
+            }
+
+            const uWord = new SpeechSynthesisUtterance(cleanRoot + (item.ex ? ", as in " + item.ex : ""));
+            uWord.lang = 'en-US';
+            uWord.onend = function() {
+                if (!isAutoPlaying) return;
+                autoPlayTimer = setTimeout(function() {
+                    if (!isAutoPlaying) return;
+                    const rev = document.getElementById('audioReveal');
+                    if (rev) rev.innerHTML = '<span style="color:#34d399; font-weight:bold;">' + item.meaning + '</span>';
+                    const uMean = new SpeechSynthesisUtterance("इसका अर्थ है: " + cleanMeaning);
+                    uMean.lang = 'hi-IN';
+                    uMean.onend = function() {
+                        if (!isAutoPlaying) return;
+                        autoPlayIndex++;
+                        autoPlayTimer = setTimeout(playNextAudioItem, 1500);
+                    };
+                    window.speechSynthesis.speak(uMean);
+                }, 2800);
+            };
+            window.speechSynthesis.speak(uWord);
+        }
+
+        function stopAutoPlay() {
+            isAutoPlaying = false;
+            if (autoPlayTimer) clearTimeout(autoPlayTimer);
+            window.speechSynthesis.cancel();
+        }
+
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/sw.js');
         }
