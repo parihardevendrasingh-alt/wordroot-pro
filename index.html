@@ -91,48 +91,12 @@
 <body>
     <nav>
         <div class="logo" onclick="switchView('learn')"><img src="/logo.png" alt="" onerror="this.style.display='none'" style="width:28px; height:28px; border-radius:7px;"> Word<span>Root</span> Pro</div>
-        let suggestTimer = null;
-        const suggestCache = {};
-        function fetchAutoSuggest(val) {
-            const box = document.getElementById('autoSuggestBox');
-            const q = (val || '').trim().toLowerCase();
-            if (q.length < 2) { box.style.display = 'none'; return; }
+        <div class="search-bar" style="position:relative;">
+            <input type="search" id="wordInput" name="vocab_lookup_q" placeholder="कोई भी शब्द लिखें (जैसे Thermometer)..." value="Thermometer" autocomplete="off" onfocus="fetchAutoSuggest(this.value)" oninput="fetchAutoSuggest(this.value)">
+            <button onclick="searchWord()" id="searchBtn" class="btn-search">🔍 Search</button>
+            <div id="autoSuggestBox" style="display:none; position:absolute; top:100%; left:0; right:0; background:#1e293b; border:1px solid #4f46e5; border-radius:10px; margin-top:4px; z-index:90; box-shadow:0 12px 30px rgba(0,0,0,0.65); overflow:hidden;"></div>
+        </div>
 
-            if (suggestCache[q]) { renderSuggestions(suggestCache[q]); return; }
-
-            clearTimeout(suggestTimer);
-            suggestTimer = setTimeout(async function() {
-                try {
-                    const res = await fetch('/api/suggest', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ prefix: q })
-                    });
-                    const data = await res.json();
-                    const list = data.suggestions || [];
-                    suggestCache[q] = list;
-                    renderSuggestions(list);
-                } catch (e) { box.style.display = 'none'; }
-            }, 120);
-        }
-
-        function renderSuggestions(list) {
-            const box = document.getElementById('autoSuggestBox');
-            if (!list.length) { box.style.display = 'none'; return; }
-            box.style.display = 'block';
-            box.innerHTML = list.map(item =>
-                '<div onclick="document.getElementById(\'autoSuggestBox\').style.display=\'none\'; quickSearch(\'' + item.word.replace(/'/g, '') + '\');" style="padding:8px 12px; border-bottom:1px solid #334155; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px;" onmouseover="this.style.background=\'#312e81\'" onmouseout="this.style.background=\'transparent\'">' +
-                '<strong style="color:#ffffff; font-size:13px; text-transform:capitalize;">' + item.word + '</strong>' +
-                '<span style="color:#94a3b8; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + item.hint + '</span></div>'
-            ).join('');
-        }
-
-        document.addEventListener('click', function(e) {
-            if (!e.target.closest('.search-bar')) {
-                const box = document.getElementById('autoSuggestBox');
-                if (box) box.style.display = 'none';
-            }
-        });
 
         <div class="nav-steps">
             <button id="nav-learn" onclick="switchView('learn')" class="step-tab active hide-mob">1. 📚 Learn & Roots</button>
@@ -550,6 +514,48 @@
             txt = txt.replace(/[\r\n]+/g, ' ');
             return JSON.parse(txt);
         }
+        let suggestTimer = null;
+        const suggestCache = {};
+        function fetchAutoSuggest(val) {
+            const box = document.getElementById('autoSuggestBox');
+            const q = (val || '').trim().toLowerCase();
+            if (q.length < 2) { box.style.display = 'none'; return; }
+
+            if (suggestCache[q]) { renderSuggestions(suggestCache[q]); return; }
+
+            clearTimeout(suggestTimer);
+            suggestTimer = setTimeout(async function() {
+                try {
+                    const res = await fetch('/api/suggest', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ prefix: q })
+                    });
+                    const data = await res.json();
+                    const list = data.suggestions || [];
+                    suggestCache[q] = list;
+                    renderSuggestions(list);
+                } catch (e) { box.style.display = 'none'; }
+            }, 120);
+        }
+
+        function renderSuggestions(list) {
+            const box = document.getElementById('autoSuggestBox');
+            if (!list.length) { box.style.display = 'none'; return; }
+            box.style.display = 'block';
+            box.innerHTML = list.map(item =>
+                '<div onclick="document.getElementById(\'autoSuggestBox\').style.display=\'none\'; quickSearch(\'' + item.word.replace(/'/g, '') + '\');" style="padding:8px 12px; border-bottom:1px solid #334155; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px;" onmouseover="this.style.background=\'#312e81\'" onmouseout="this.style.background=\'transparent\'">' +
+                '<strong style="color:#ffffff; font-size:13px; text-transform:capitalize;">' + item.word + '</strong>' +
+                '<span style="color:#94a3b8; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + item.hint + '</span></div>'
+            ).join('');
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.search-bar')) {
+                const box = document.getElementById('autoSuggestBox');
+                if (box) box.style.display = 'none';
+            }
+        });
 
         document.getElementById('wordInput').addEventListener('keypress', function(e) {
             if (e.key === 'Enter') searchWord();
