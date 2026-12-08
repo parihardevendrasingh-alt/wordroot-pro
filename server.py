@@ -77,27 +77,59 @@ class VocabHandler(SimpleHTTPRequestHandler):
             post_data = json.loads(self.rfile.read(content_length))
             root_text = post_data.get("root", "").strip().lower().replace("-", "")
 
-            results = []
-            if os.path.exists("vocab.db") and len(root_text) >= 2:
-                try:
-                    conn = sqlite3.connect("vocab.db")
-                    cursor = conn.cursor()
-                    cursor.execute(
-                        "SELECT word, definition, roots FROM words WHERE (word LIKE ? OR roots LIKE ?) AND length(word) BETWEEN 5 AND 15 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY length(word) ASC LIMIT 15",
-                        (f"%{root_text}%", f"%{root_text}%")
-                    )
+            if not hasattr(self.server, "root_family_cache"):
+                self.server.root_family_cache = {}
 
-                    rows = cursor.fetchall()
-                    conn.close()
-                    for r in rows:
-                        results.append({"word": r[0], "definition": r[1], "roots": r[2]})
-                except Exception as e:
-                    print("DB Error:", e)
+            if root_text in self.server.root_family_cache:
+                results = self.server.root_family_cache[root_text]
+            else:
+                raw_items = []
+                if os.path.exists("vocab.db") and len(root_text) >= 2:
+                    try:
+                        conn = sqlite3.connect("vocab.db")
+                        cursor = conn.cursor()
+                        cursor.execute(
+                            "SELECT word, definition, roots FROM words WHERE (word LIKE ? OR roots LIKE ?) AND length(word) BETWEEN 5 AND 15 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY length(word) ASC LIMIT 12",
+                            (f"%{root_text}%", f"%{root_text}%")
+                        )
+                        for r in cursor.fetchall():
+                            raw_items.append({"word": r[0], "definition": r[1], "roots": r[2]})
+                        conn.close()
+                    except Exception as e:
+                        print("DB Error:", e)
+
+                results = []
+                if raw_items and API_KEY:
+                    try:
+                        prompt = (
+                            "Convert these English vocabulary entries for Hindi learners. "
+                            "1) Remove all Greek/Latin non-English script symbols and write clean English root letters only. "
+                            "2) Provide Hindi pronunciation in brackets after the word, followed by simple everyday conversational Hindi meaning (and textbook Hindi in brackets if helpful), like: 'समान तापमान वाली रेखा (समताप रेखा)'. "
+                            "3) In roots, show both English and simple Hindi meaning like: 'isos [equal • समान/बराबर] + therme [warmth • गर्मी/तापमान]'. "
+                            "Return ONLY valid JSON array without markdown: "
+                            "[{\"word\": \"Isotherm\", \"word_hi\": \"आइसोथर्म\", \"meaning_hi\": \"समान तापमान वाली रेखा (समताप रेखा)\", \"roots\": \"isos [equal • समान/बराबर] + therme [warmth • गर्मी/तापमान]\"}] "
+                            "Input: " + json.dumps(raw_items)
+                        )
+                        host = "https://generativelanguage" + ".googleapis" + ".com"
+                        url = host + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + API_KEY
+                        req = urllib.request.Request(url, data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8"), headers={"Content-Type": "application/json"})
+                        with urllib.request.urlopen(req, timeout=15) as resp:
+                            ai_res = json.loads(resp.read().decode("utf-8"))
+                            txt = ai_res["candidates"][0]["content"]["parts"][0]["text"].replace("```json", "").replace("```", "").strip()
+                            results = json.loads(txt)
+                    except Exception:
+                        results = [{"word": i["word"], "word_hi": "", "meaning_hi": i["definition"], "roots": i["roots"]} for i in raw_items]
+                else:
+                    results = [{"word": i["word"], "word_hi": "", "meaning_hi": i["definition"], "roots": i["roots"]} for i in raw_items]
+
+                if results:
+                    self.server.root_family_cache[root_text] = results
 
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps({"words": results}).encode("utf-8"))
+            
         elif self.path == "/api/tts":
             content_length = int(self.headers['Content-Length'])
             post_data = json.loads(self.rfile.read(content_length))
