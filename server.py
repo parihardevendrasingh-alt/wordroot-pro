@@ -89,7 +89,7 @@ class VocabHandler(SimpleHTTPRequestHandler):
                         conn = sqlite3.connect("vocab.db")
                         cursor = conn.cursor()
                         cursor.execute(
-                            "SELECT word, definition, roots FROM words WHERE (word LIKE ? OR roots LIKE ?) AND length(word) BETWEEN 5 AND 15 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY length(word) ASC LIMIT 12",
+                            "SELECT word, definition, roots FROM words WHERE (word LIKE ? OR roots LIKE ?) AND roots != '' AND length(word) BETWEEN 5 AND 16 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY length(word) ASC LIMIT 15",
                             (f"%{root_text}%", f"%{root_text}%")
                         )
                         for r in cursor.fetchall():
@@ -102,12 +102,12 @@ class VocabHandler(SimpleHTTPRequestHandler):
                 if raw_items and API_KEY:
                     try:
                         prompt = (
-                            "Convert these English vocabulary entries for Hindi learners. "
+                            "Classify and convert these English vocabulary entries into 3 difficulty levels (Easy, Medium, Advanced) for Hindi learners. "
                             "1) Remove all Greek/Latin non-English script symbols and write clean English root letters only. "
-                            "2) Provide Hindi pronunciation in brackets after the word, followed by simple everyday conversational Hindi meaning (and textbook Hindi in brackets if helpful), like: 'समान तापमान वाली रेखा (समताप रेखा)'. "
-                            "3) In roots, show both English and simple Hindi meaning like: 'isos [equal • समान/बराबर] + therme [warmth • गर्मी/तापमान]'. "
+                            "2) Provide Hindi pronunciation, simple everyday conversational Hindi meaning, and clean English+Hindi roots like: 'isos [equal • समान] + therme [warmth • गर्मी]'. "
+                            "3) Set level strictly as 'Easy' (daily use), 'Medium' (competitive exams), or 'Advanced' (academic/GRE). "
                             "Return ONLY valid JSON array without markdown: "
-                            "[{\"word\": \"Isotherm\", \"word_hi\": \"आइसोथर्म\", \"meaning_hi\": \"समान तापमान वाली रेखा (समताप रेखा)\", \"roots\": \"isos [equal • समान/बराबर] + therme [warmth • गर्मी/तापमान]\"}] "
+                            "[{\"word\": \"Isotherm\", \"word_hi\": \"आइसोथर्म\", \"level\": \"Advanced\", \"meaning_hi\": \"समान तापमान वाली रेखा\", \"roots\": \"isos [equal • समान] + therme [warmth • गर्मी]\"}] "
                             "Input: " + json.dumps(raw_items)
                         )
                         host = "https://generativelanguage" + ".googleapis" + ".com"
@@ -118,9 +118,9 @@ class VocabHandler(SimpleHTTPRequestHandler):
                             txt = ai_res["candidates"][0]["content"]["parts"][0]["text"].replace("```json", "").replace("```", "").strip()
                             results = json.loads(txt)
                     except Exception:
-                        results = [{"word": i["word"], "word_hi": "", "meaning_hi": i["definition"], "roots": i["roots"]} for i in raw_items]
+                        results = [{"word": i["word"], "word_hi": "", "level": "Medium", "meaning_hi": i["definition"], "roots": i["roots"]} for i in raw_items]
                 else:
-                    results = [{"word": i["word"], "word_hi": "", "meaning_hi": i["definition"], "roots": i["roots"]} for i in raw_items]
+                    results = [{"word": i["word"], "word_hi": "", "level": "Medium", "meaning_hi": i["definition"], "roots": i["roots"]} for i in raw_items]
 
                 if results:
                     self.server.root_family_cache[root_text] = results
