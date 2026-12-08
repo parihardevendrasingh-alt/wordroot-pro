@@ -612,7 +612,7 @@
             btn.disabled = true;
             document.getElementById('displayWord').innerText = word + '...';
 
-            const prompt = 'Analyze the English word "' + word + '". Return ONLY valid JSON without markdown: {"word": "' + word + '", "phonetic": "/.../", "hindi_pron": "हिंदी उच्चारण जैसे थर-मॉ-मि-टर", "emoji": "एक सटीक इमोजी जैसे 🌡️", "visual_label": "2-word English visual concept", "formula": "Un (नहीं) + Believe (विश्वास) + Able (योग्य) = अविश्वसनीय", "parts": [{"type": "prefix", "text": "Un-", "meaning": "Not / नहीं"}], "hindi": "हिंदी अर्थ", "english": "Short English definition", "synonyms": "Word1, Word2", "antonyms": "Word1, Word2", "example": "Short clear English example sentence.", "related": ["Word1", "Word2", "Word3", "Word4", "Word5"]}';
+            const prompt = 'Analyze the English word "' + word + '". Return ONLY valid JSON without markdown: {"word": "' + word + '", "phonetic": "/.../", "hindi_pron": "थर-मॉ-मि-टर", "emoji": "एक सटीक इमोजी जैसे 🌡️", "visual_label": "2-word English visual concept", "formula": "Un (नहीं) + Believe (विश्वास) + Able (योग्य) = अविश्वसनीय", "parts": [{"type": "prefix", "text": "Un-", "meaning": "Not / नहीं"}], "hindi": "हिंदी अर्थ", "english": "Short English definition", "synonyms": "Word1, Word2", "antonyms": "Word1, Word2", "example": "Short clear English example sentence.", "related": ["Word1", "Word2", "Word3", "Word4", "Word5"]}';
 
             try {
                 const response = await fetch('/api/search', {
@@ -642,7 +642,7 @@
 
             document.getElementById('displayWord').innerText = data.word;
             document.getElementById('phonetic').innerText = data.phonetic || '';
-            document.getElementById('hindiPron').innerText = data.hindi_pron ? '(' + data.hindi_pron + ')' : '';
+            document.getElementById('hindiPron').innerText = data.hindi_pron ? '(' + data.hindi_pron.replace(/हिंदी उच्चारण जैसे\s*/g, '').trim() + ')' : '';
             document.getElementById('formulaBar').innerHTML = '🧮 <strong>' + (data.formula || data.word) + '</strong>';
             document.getElementById('hindiMeaning').innerText = data.hindi || '';
             document.getElementById('englishMeaning').innerText = data.english || '';
