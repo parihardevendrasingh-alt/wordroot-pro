@@ -819,13 +819,96 @@
                 : currentLibTab === 'suffixes' ? (typeof ALL_SUFFIXES_DATA !== 'undefined' ? ALL_SUFFIXES_DATA : [])
                 : (typeof ALL_ROOTS_DATA !== 'undefined' ? ALL_ROOTS_DATA : []);
             document.getElementById('totalRootsCount').innerText = list.length;
-                        confirmClips.push({ text: "आइए पिछले पांच शब्दों को एक बार जल्दी से दोहरा लें", pause: 500 });
-                        walkRecapList.forEach(function(r) {
-                            confirmClips.push({ text: r.t + " यानी " + r.m, pause: 500 });
-                        });
+            const filtered = list.filter(i => i.root.toLowerCase().includes(q.toLowerCase()) || i.meaning.toLowerCase().includes(q.toLowerCase()) || i.ex.toLowerCase().includes(q.toLowerCase()));
+            document.getElementById('rootLibraryList').innerHTML = filtered.map(i => {
+                const cleanR = i.root.toLowerCase().replace(/\//g, ' or ').replace(/-/g, '').trim();
+                const cleanM = i.meaning.split('(')[0].replace(/—/g, ' ').trim();
+                return '<div class="saved-item"><div style="flex:1;"><strong style="color:#34d399;">' + i.root + '</strong><span style="display:block; font-size:12px; color:#cbd5e1;">' + i.meaning + '</span></div><button class="mini-spk" onclick="teachPartAudio(\'' + cleanR.replace(/'/g, '') + '\', \'' + cleanM.replace(/'/g, '') + ' उदाहरण ' + i.ex + '\')">🔊</button><button class="chip" onclick="quickSearch(\'' + i.ex + '\')">Try: ' + i.ex + ' ➔</button></div>';
+            }).join('') || '<p style="color:#64748b; text-align:center; padding:15px;">कोई परिणाम नहीं मिला।</p>';
+        }
+
+        async function exploreRoot(rootText) {
+            const clean = rootText.replace(/-/g, '').trim();
+            document.getElementById('rootFamilyTitle').innerText = '🔗 Root Word Family: "' + clean.toUpperCase() + '"';
+            document.getElementById('rootFamilyBody').innerHTML = '<p style="color:#94a3b8; text-align:center; padding:20px;">⏳ इस जड़ से बने शब्द खोजे जा रहे हैं...</p>';
+            openModal('rootFamilyModal');
+            try {
+                const res = await fetch('/api/root_words', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ root: clean }) });
+                const data = await res.json();
+                const words = data.words || [];
+                document.getElementById('rootFamilyBody').innerHTML = words.length
+                    ? '<div class="saved-list">' + words.map(w => '<div class="saved-item"><div style="flex:1; cursor:pointer;" onclick="quickSearch(\'' + w.word + '\')"><strong style="color:white; text-transform:capitalize;">' + w.word + '</strong><span style="display:block; font-size:11px; color:#94a3b8;">' + (w.roots || w.definition).slice(0, 85) + '</span></div><button class="mini-spk" onclick="speakPlainText(\'' + w.word + '\')">🔊</button><span style="color:#818cf8; font-size:12px; cursor:pointer;" onclick="quickSearch(\'' + w.word + '\')">देखें ➔</span></div>').join('') + '</div>'
+                    : '<p style="color:#94a3b8; text-align:center;">इस रूट के लिए कोई स्थानीय शब्द नहीं मिला।</p>';
+            } catch (e) {
+                document.getElementById('rootFamilyBody').innerHTML = '<p style="color:#fb7185;">डेटा लोड करने में त्रुटि हुई।</p>';
+            }
+        }
+
+        let walkQueue = [], walkIdx = 0, walkRecapList = [];
+        function openWalkingAudio() {
+            stopAllAudio();
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+            document.getElementById('walkingAudioBody').innerHTML =
+                '<p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">🚶‍♂️ Pimsleur 5-Step Walking Audio (परिचय ➔ अर्थ व उदाहरण ➔ 3.5s सोचने का विराम ➔ पुष्टि + हर 5 शब्द पर दोहराव):</p>' +
+                '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">' +
+                '<button class="btn-search" style="background:#059669;" onclick="startWalkingTrack(\'roots\')">🟢 A-Z Roots</button>' +
+                '<button class="btn-search" style="background:#e11d48;" onclick="startWalkingTrack(\'prefixes\')">🔴 A-Z Prefixes</button>' +
+                '<button class="btn-search" style="background:#d97706;" onclick="startWalkingTrack(\'suffixes\')">🟡 A-Z Suffixes</button>' +
+                '<button class="btn-search" style="background:#4f46e5;" onclick="startWalkingTrack(\'saved\')">★ Saved Words</button></div>' +
+                '<div style="margin-bottom:10px;"><span style="font-size:11px; color:#a5b4fc; display:block; margin-bottom:5px;">📖 3.42 Lakh Dictionary (अक्षर चुनें):</span>' +
+                '<div style="display:flex; flex-wrap:wrap; gap:4px;">' + letters.map(l => '<button class="chip" style="padding:3px 8px; font-size:11px;" onclick="startDictLetterTrack(\'' + l + '\')">' + l + '</button>').join('') + '</div></div>' +
+                '<div id="walkStatusBox" style="background:#0f172a; padding:14px; border-radius:12px; border:1px solid #334155; text-align:center; min-height:105px; display:flex; flex-direction:column; justify-content:center; gap:6px;">' +
+                '<span style="color:#64748b; font-size:13px;">ऊपर से कोई भी ट्रैक या अक्षर चुनें 👆</span></div>' +
+                '<button onclick="stopAllAudio()" class="btn-del" style="width:100%; padding:10px; margin-top:10px; font-size:13px; font-weight:bold;">⏹️ Stop Audio (तुरंत रोकें)</button>';
+            openModal('walkingAudioModal');
+        }
+
+        function startWalkingTrack(type) {
+            stopAllAudio();
+            let src = type === 'prefixes' ? (typeof ALL_PREFIXES_DATA !== 'undefined' ? ALL_PREFIXES_DATA : []) : type === 'suffixes' ? (typeof ALL_SUFFIXES_DATA !== 'undefined' ? ALL_SUFFIXES_DATA : []) : type === 'saved' ? savedWords.map(s => ({ root: s.word, meaning: s.hindi, ex: s.personalSentence || s.word })) : (typeof ALL_ROOTS_DATA !== 'undefined' ? ALL_ROOTS_DATA : []);
+            if (!src.length) { document.getElementById('walkStatusBox').innerHTML = '<span style="color:#fb7185;">इस श्रेणी में शब्द उपलब्ध नहीं है।</span>'; return; }
+            walkQueue = src.map(i => ({ term: i.root, meaning: i.meaning, ex: i.ex || '' }));
+            walkIdx = 0; walkRecapList = []; isWalkingActive = true; runWalkingStep();
+        }
+
+        async function startDictLetterTrack(letter) {
+            stopAllAudio();
+            const box = document.getElementById('walkStatusBox');
+            box.innerHTML = '<span style="color:#38bdf8;">⏳ अक्षर "' + letter + '" के शब्द निकाले जा रहे हैं...</span>';
+            try {
+                const res = await fetch('/api/root_words', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ root: letter.toLowerCase() }) });
+                const data = await res.json();
+                const words = (data.words || []).filter(w => w.word && w.word.toLowerCase().startsWith(letter.toLowerCase()));
+                if (!words.length) { box.innerHTML = '<span style="color:#fb7185;">इस अक्षर के शब्द नहीं मिले।</span>'; return; }
+                walkQueue = words.map(w => ({ term: w.word, meaning: w.definition || '', ex: w.roots || '' }));
+                walkIdx = 0; walkRecapList = []; isWalkingActive = true; runWalkingStep();
+            } catch (e) { box.innerHTML = '<span style="color:#fb7185;">डेटा लोड त्रुटि।</span>'; }
+        }
+
+        function runWalkingStep() {
+            if (!isWalkingActive || !walkQueue.length) return;
+            const item = walkQueue[walkIdx % walkQueue.length];
+            const cleanTerm = item.term.toLowerCase().replace(/\//g, ' or ').replace(/-/g, '').trim();
+            const cleanMean = item.meaning.split('(')[0].replace(/—/g, ' ').slice(0, 90).trim();
+            const box = document.getElementById('walkStatusBox');
+            if (box) box.innerHTML = '<span style="font-size:11px; color:#38bdf8;">🎧 Episode ' + (Math.floor(walkIdx / 5) + 1) + ' • शब्द ' + ((walkIdx % 5) + 1) + '/5</span><div style="font-size:22px; font-weight:bold; color:white;">' + item.term + '</div><div id="walkHint" style="font-size:13px; color:#fbbf24;">🗣️ शिक्षक समझा रहे हैं...</div>';
+            let intro = [{ text: "अगला शब्द है", pause: 300 }, { text: cleanTerm, pause: 650 }, { text: "इसका अर्थ होता है " + cleanMean, pause: 600 }];
+            if (item.ex) intro.push({ text: "जैसे उदाहरण " + item.ex, pause: 750 });
+            intro.push({ text: "अब आप सोचिए इस शब्द का उच्चारण क्या था", pause: 0 });
+            playTeacherClips(intro, function() {
+                if (!isWalkingActive) return;
+                const hint = document.getElementById('walkHint');
+                if (hint) hint.innerHTML = '⏳ 3.5 सेकंड में मन में दोहराएं...';
+                const t1 = setTimeout(function() {
+                    if (!isWalkingActive) return;
+                    if (hint) hint.innerHTML = '<span style="color:#34d399; font-weight:bold;">✅ ' + item.meaning + '</span>';
+                    walkRecapList.push({ t: cleanTerm, m: cleanMean });
+                    let confirmClips = [{ text: "बिल्कुल सही, वह शब्द है " + cleanTerm, pause: 700 }];
+                    if (walkRecapList.length === 5) {
+                        confirmClips.push({ text: "आइए पिछले पांच शब्दों को दोहरा लें", pause: 500 });
+                        walkRecapList.forEach(r => confirmClips.push({ text: r.t + " यानी " + r.m, pause: 500 }));
                         walkRecapList = [];
                     }
-
                     playTeacherClips(confirmClips, function() {
                         if (!isWalkingActive) return;
                         walkIdx++;
