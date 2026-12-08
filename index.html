@@ -102,6 +102,7 @@
             <button id="nav-quiz" onclick="switchView('quiz')" class="step-tab hide-mob">4. 🧠 Quiz</button>
             <button onclick="openWalkingAudio()" class="step-tab hide-mob" style="color:#38bdf8; border-color:rgba(56,189,248,0.4);">🎧 Audio</button>
             <button onclick="openModal('savedModal')" class="step-tab saved-badge">★ Saved (<span id="savedCount">0</span>)</button>
+            <button onclick="openPreface()" class="step-tab" style="color:#a5b4fc; border-color:rgba(165,180,252,0.4);">ℹ️ Guide</button>
         </div>
     </nav>
 
@@ -829,14 +830,22 @@
         async function exploreRoot(rootText) {
             const clean = rootText.replace(/-/g, '').trim();
             document.getElementById('rootFamilyTitle').innerText = '🔗 Root Word Family: "' + clean.toUpperCase() + '"';
-            document.getElementById('rootFamilyBody').innerHTML = '<p style="color:#94a3b8; text-align:center; padding:20px;">⏳ इस जड़ से बने शब्द खोजे जा रहे हैं...</p>';
+            document.getElementById('rootFamilyBody').innerHTML = '<p style="color:#94a3b8; text-align:center; padding:20px;">⏳ इस जड़ से बने शब्द और सरल हिंदी अर्थ तैयार हो रहे हैं...</p>';
             openModal('rootFamilyModal');
             try {
                 const res = await fetch('/api/root_words', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ root: clean }) });
                 const data = await res.json();
                 const words = data.words || [];
                 document.getElementById('rootFamilyBody').innerHTML = words.length
-                    ? '<div class="saved-list">' + words.map(w => '<div class="saved-item"><div style="flex:1; cursor:pointer;" onclick="quickSearch(\'' + w.word + '\')"><strong style="color:white; text-transform:capitalize;">' + w.word + '</strong><span style="display:block; font-size:11px; color:#94a3b8;">' + (w.roots || w.definition).slice(0, 85) + '</span></div><button class="mini-spk" onclick="speakPlainText(\'' + w.word + '\')">🔊</button><span style="color:#818cf8; font-size:12px; cursor:pointer;" onclick="quickSearch(\'' + w.word + '\')">देखें ➔</span></div>').join('') + '</div>'
+                    ? '<div class="saved-list">' + words.map(w => {
+                        const pron = w.word_hi ? ' <span style="color:#38bdf8; font-weight:normal;">(' + w.word_hi + ')</span>' : '';
+                        const mean = w.meaning_hi || w.definition || '';
+                        return '<div class="saved-item"><div style="flex:1; cursor:pointer;" onclick="quickSearch(\'' + w.word + '\')"><strong style="color:white; font-size:14px; text-transform:capitalize;">' + w.word + pron + '</strong>' +
+                            (mean ? '<span style="color:#34d399; font-size:12px;"> — ' + mean + '</span>' : '') +
+                            '<span style="display:block; font-size:11px; color:#94a3b8; margin-top:3px;">🧩 ' + (w.roots || '') + '</span></div>' +
+                            '<button class="mini-spk" onclick="speakPlainText(\'' + w.word + '\')">🔊</button>' +
+                            '<span style="color:#818cf8; font-size:12px; cursor:pointer;" onclick="quickSearch(\'' + w.word + '\')">देखें ➔</span></div>';
+                    }).join('') + '</div>'
                     : '<p style="color:#94a3b8; text-align:center;">इस रूट के लिए कोई स्थानीय शब्द नहीं मिला।</p>';
             } catch (e) {
                 document.getElementById('rootFamilyBody').innerHTML = '<p style="color:#fb7185;">डेटा लोड करने में त्रुटि हुई।</p>';
@@ -879,7 +888,7 @@
                 const data = await res.json();
                 const words = (data.words || []).filter(w => w.word && w.word.toLowerCase().startsWith(letter.toLowerCase()));
                 if (!words.length) { box.innerHTML = '<span style="color:#fb7185;">इस अक्षर के शब्द नहीं मिले।</span>'; return; }
-                walkQueue = words.map(w => ({ term: w.word, meaning: w.definition || '', ex: w.roots || '' }));
+                walkQueue = words.map(w => ({ term: w.word, meaning: w.meaning_hi || w.definition || '', ex: w.roots || '' }));
                 walkIdx = 0; walkRecapList = []; isWalkingActive = true; runWalkingStep();
             } catch (e) { box.innerHTML = '<span style="color:#fb7185;">डेटा लोड त्रुटि।</span>'; }
         }
@@ -921,12 +930,85 @@
 
         function openModal(id) { document.getElementById(id).classList.add('active'); }
         function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        function openPreface() { document.getElementById('prefaceModal').classList.add('active'); }
+        function closePreface() { document.getElementById('prefaceModal').classList.remove('active'); }
 
         setGlobalTempo(globalTempo);
         updateSavedUI();
         updateGoalsUI();
         renderRootLibrary('');
         if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+    </script>
+
+    <!-- Professional Bilingual Preface Overlay -->
+    <div id="prefaceModal" class="modal active" style="z-index:200; backdrop-filter:blur(6px);">
+        <div class="modal-content" style="max-width:640px; background:linear-gradient(145deg,#1e293b,#0f172a); border:1px solid #4f46e5; box-shadow:0 20px 50px rgba(0,0,0,0.75);">
+            <div style="text-align:center; padding-bottom:12px; border-bottom:1px solid #334155;">
+                <div style="font-size:32px; margin-bottom:4px;">🧩</div>
+                <h2 style="font-size:20px; color:#ffffff;">WordRoot Pro — शब्दों के विज्ञान से सीखें</h2>
+                <div style="font-size:12px; color:#818cf8; font-weight:600; margin-top:2px;">Decode Words by Their Roots, Not by Rote</div>
+                <p style="font-size:13px; color:#cbd5e1; margin-top:8px; line-height:1.5;">
+                    "एक जड़ (Root) समझिए, और उससे जुड़े सैकड़ों अंग्रेजी शब्दों का अर्थ अपने आप खोलिए—बिना रटे, हमेशा के लिए।"
+                </p>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:10px; margin:14px 0;">
+                <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); border-radius:12px; padding:11px 13px;">
+                    <div style="font-size:13px; font-weight:bold; color:#34d399;">1. 📚 जड़ और संरचना (Learn & Roots)</div>
+                    <div style="font-size:11px; color:#6ee7b7; margin-bottom:4px;">Break & Understand</div>
+                    <p style="font-size:12px; color:#cbd5e1; line-height:1.45;">किसी भी कठिन शब्द को <strong>Prefix • Root • Suffix</strong> में तोड़कर उसका मूल अर्थ, विज़ुअल और अपना वाक्य जोड़ें।</p>
+                </div>
+                <div style="background:rgba(192,132,252,0.08); border:1px solid rgba(192,132,252,0.3); border-radius:12px; padding:11px 13px;">
+                    <div style="font-size:13px; font-weight:bold; color:#c084fc;">2. 📖 संदर्भ और कहानी (Story Weaver)</div>
+                    <div style="font-size:11px; color:#d8b4fe; margin-bottom:4px;">Learn in Context</div>
+                    <p style="font-size:12px; color:#cbd5e1; line-height:1.45;">अपने सीखे हुए शब्दों को एक रोचक कहानी में जीवंत देखें—किसी भी चमकते शब्द पर टैप कर तुरंत उसका मूल और उच्चारण जानें।</p>
+                </div>
+                <div style="background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.3); border-radius:12px; padding:11px 13px;">
+                    <div style="font-size:13px; font-weight:bold; color:#818cf8;">3. 🃏 स्मार्ट स्मरण (Spaced Cards)</div>
+                    <div style="font-size:11px; color:#a5b4fc; margin-bottom:4px;">Active Recall (SRS)</div>
+                    <p style="font-size:12px; color:#cbd5e1; line-height:1.45;">मनोवैज्ञानिक अंतराल पर आधारित फ्लैशकार्ड्स से कठिन शब्दों को जल्दी और आसान शब्दों को सही समय पर दोहराएं।</p>
+                </div>
+                <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:11px 13px;">
+                    <div style="font-size:13px; font-weight:bold; color:#38bdf8;">4. 🧠 परीक्षा और श्रवण (Quiz & Audio)</div>
+                    <div style="font-size:11px; color:#7dd3fc; margin-bottom:4px;">Test & Listen Anywhere</div>
+                    <p style="font-size:12px; color:#cbd5e1; line-height:1.45;">इंटरैक्टिव क्विज़ से तैयारी परखें, या टहलते हुए <strong>A से Z</strong> तक शिक्षक की आवाज़ में बिना स्क्रीन देखे सुनकर याद करें।</p>
+                </div>
+            </div>
+            <div style="background:#0b1120; border:1px solid #334155; border-radius:10px; padding:10px 12px; margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; margin-bottom:6px;">
+                    <span id="syncStatusText" style="color:#38bdf8; font-weight:600;">⚡ 3,42,361 शब्दों का डेटाबेस और स्टूडियो आवाज़ तैयार हो रही है...</span>
+                    <span id="syncPercentText" style="color:#94a3b8; font-weight:bold;">35%</span>
+                </div>
+                <div style="width:100%; height:6px; background:#1e293b; border-radius:6px; overflow:hidden;">
+                    <div id="syncProgressBar" style="width:35%; height:100%; background:linear-gradient(90deg,#4f46e5,#38bdf8); transition:width 0.4s ease;"></div>
+                </div>
+            </div>
+            <button onclick="closePreface()" class="btn-search" style="width:100%; padding:11px; font-size:14px; background:linear-gradient(90deg,#4f46e5,#059669);">सीखना शुरू करें (Start Learning) ➔</button>
+        </div>
+    </div>
+
+    <script>
+        (function wakeUpServerWithProgress() {
+            let pct = 35;
+            const bar = document.getElementById('syncProgressBar');
+            const pctTxt = document.getElementById('syncPercentText');
+            const stTxt = document.getElementById('syncStatusText');
+            const timer = setInterval(function() {
+                if (pct < 90) { pct += 5; if (bar) bar.style.width = pct + '%'; if (pctTxt) pctTxt.innerText = pct + '%'; }
+            }, 900);
+            fetch('/api/root_words', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ root: 'therm' }) })
+            .then(function(res) {
+                if (!res.ok) throw new Error('Waking');
+                clearInterval(timer);
+                if (bar) { bar.style.width = '100%'; bar.style.background = '#10b981'; }
+                if (pctTxt) { pctTxt.innerText = '100%'; pctTxt.style.color = '#34d399'; }
+                if (stTxt) { stTxt.innerText = '✅ 3,42,361 शब्दों का डेटाबेस और स्टूडियो आवाज़ लाइव है!'; stTxt.style.color = '#34d399'; }
+            }).catch(function() {
+                clearInterval(timer);
+                if (bar) bar.style.width = '100%';
+                if (pctTxt) pctTxt.innerText = 'Ready';
+                if (stTxt) { stTxt.innerText = '📘 ऑफ़लाइन लाइब्रेरी तैयार है — आप सीखना शुरू कर सकते हैं!'; }
+            });
+        })();
     </script>
 </body>
 </html>
