@@ -77,21 +77,38 @@ class VocabHandler(SimpleHTTPRequestHandler):
             post_data = json.loads(self.rfile.read(content_length))
             root_text = post_data.get("root", "").strip().lower().replace("-", "")
 
+            raw_root = post_data.get("root", "").strip().lower()
+            is_prefix = raw_root.endswith("-")
+            is_suffix = raw_root.startswith("-")
+            root_text = raw_root.replace("-", "")
+            cache_key = ("pre_" if is_prefix else "suf_" if is_suffix else "rt_") + root_text
+
             if not hasattr(self.server, "root_family_cache"):
                 self.server.root_family_cache = {}
 
-            if root_text in self.server.root_family_cache:
-                results = self.server.root_family_cache[root_text]
+            if cache_key in self.server.root_family_cache:
+                results = self.server.root_family_cache[cache_key]
             else:
                 raw_items = []
                 if os.path.exists("vocab.db") and len(root_text) >= 2:
                     try:
                         conn = sqlite3.connect("vocab.db")
                         cursor = conn.cursor()
-                        cursor.execute(
-                            "SELECT word, definition, roots FROM words WHERE (word LIKE ? OR roots LIKE ?) AND roots != '' AND length(word) BETWEEN 5 AND 16 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY length(word) ASC LIMIT 15",
-                            (f"%{root_text}%", f"%{root_text}%")
-                        )
+                        if is_prefix:
+                            cursor.execute(
+                                "SELECT word, definition, roots FROM words WHERE word LIKE ? AND roots != '' AND length(word) BETWEEN 5 AND 16 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY length(word) ASC LIMIT 15",
+                                (f"{root_text}%",)
+                            )
+                        elif is_suffix:
+                            cursor.execute(
+                                "SELECT word, definition, roots FROM words WHERE word LIKE ? AND roots != '' AND length(word) BETWEEN 5 AND 16 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY length(word) ASC LIMIT 15",
+                                (f"%{root_text}",)
+                            )
+                        else:
+                            cursor.execute(
+                                "SELECT word, definition, roots FROM words WHERE (word LIKE ? OR roots LIKE ?) AND roots != '' AND length(word) BETWEEN 5 AND 16 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY length(word) ASC LIMIT 15",
+                                (f"%{root_text}%", f"%{root_text}%")
+                            )
                         for r in cursor.fetchall():
                             raw_items.append({"word": r[0], "definition": r[1], "roots": r[2]})
                         conn.close()
