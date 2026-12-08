@@ -90,7 +90,7 @@
 </head>
 <body>
     <nav>
-        <div class="logo" onclick="switchView('learn')">🧩 Word<span>Root</span> Pro</div>
+        <div class="logo" onclick="switchView('learn')"><img src="/logo.png" alt="" onerror="this.style.display='none'" style="width:28px; height:28px; border-radius:7px;"> Word<span>Root</span> Pro</div>
         <div class="search-bar">
             <input type="text" id="wordInput" placeholder="कोई भी शब्द लिखें (जैसे Thermometer)..." value="Thermometer">
             <button onclick="searchWord()" id="searchBtn" class="btn-search">🔍 Search</button>
@@ -945,22 +945,24 @@
         <div class="modal-content" style="max-width:660px; background:linear-gradient(145deg,#1e293b,#0f172a); border:1px solid #4f46e5; box-shadow:0 20px 50px rgba(0,0,0,0.75); position:relative;">
             <button onclick="closePreface()" style="position:absolute; top:14px; right:16px; background:rgba(255,255,255,0.08); color:#94a3b8; border:none; border-radius:8px; width:30px; height:30px; font-size:16px; cursor:pointer;">✖</button>
             <div style="text-align:center; padding-bottom:12px; border-bottom:1px solid #334155;">
-                <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:6px;">
-                    <img src="/logo.png" alt="WordRoot Pro" onerror="this.style.display='none'" style="width:40px; height:40px; border-radius:10px; box-shadow:0 4px 12px rgba(79,70,229,0.4);">
-                    <span style="font-size:23px; font-weight:800; color:#ffffff; letter-spacing:0.4px;">Word<span style="color:#818cf8;">Root</span> Pro</span>
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; padding-right:32px;">
+                    <img src="/logo.png" alt="WordRoot Pro" onerror="this.style.display='none'" style="width:48px; height:48px; border-radius:12px; box-shadow:0 4px 14px rgba(79,70,229,0.45);">
+                    <span style="flex:1; text-align:center; font-size:27px; font-weight:800; color:#ffffff; letter-spacing:0.5px;">Word<span style="color:#818cf8;">Root</span> Pro</span>
                 </div>
                 <div style="font-size:16px; font-weight:700; color:#e2e8f0; line-height:1.4;">शब्दों के विज्ञान से सीखें</div>
                 <div style="font-size:16px; font-weight:700; color:#818cf8; line-height:1.4;">Decode Words by Their Roots, Not by Rote</div>
-                <p style="font-size:12.5px; color:#cbd5e1; margin-top:6px; line-height:1.45;">
-                    "एक जड़ (Root) समझिए, और उससे जुड़े सैकड़ों अंग्रेजी शब्दों का अर्थ अपने आप खोलिए — Master hundreds of words from a single root."
-                </p>
+                <div style="margin-top:8px; line-height:1.5;">
+                    <div style="font-size:13px; color:#e2e8f0;">"एक जड़ (Root) समझिए, और उससे जुड़े सैकड़ों अंग्रेजी शब्दों का अर्थ अपने आप खोलिए।"</div>
+                    <div style="font-size:12.5px; color:#94a3b8; margin-top:2px;">"Master hundreds of English words from a single root — without rote memorization."</div>
+                </div>
             </div>
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px; margin:12px 0;">
                 <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); border-radius:12px; padding:11px 13px;">
                     <div style="font-size:13px; font-weight:bold; color:#34d399;">1. 📚 जड़ और संरचना (Learn & Roots)</div>
-                    <p style="font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;">शब्द को <strong>Prefix • Root • Suffix</strong> में तोड़कर उसका मूल अर्थ, विज़ुअल और अपना वाक्य जोड़ें।</p>
+                    <p style="font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;">शब्द को <strong>Prefix • Root • Suffix</strong> में तोड़कर उसका मूल अर्थ, विज़ुअल चित्र और अपना वाक्य जोड़ें।</p>
                     <p style="font-size:11px; color:#94a3b8; margin-top:3px;">Break words into roots with visual cues & personal sentences.</p>
                 </div>
+
                 <div style="background:rgba(192,132,252,0.08); border:1px solid rgba(192,132,252,0.3); border-radius:12px; padding:11px 13px;">
                     <div style="font-size:13px; font-weight:bold; color:#c084fc;">2. 📖 संदर्भ और कहानी (Story Weaver)</div>
                     <p style="font-size:12px; color:#e2e8f0; line-height:1.45; margin-top:4px;">सीखे हुए शब्दों को रोचक कहानी में देखें—चमकते शब्द पर टैप कर तुरंत मूल व उच्चारण जानें।</p>
