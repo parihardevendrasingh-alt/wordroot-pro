@@ -101,28 +101,23 @@ class VocabHandler(SimpleHTTPRequestHandler):
         elif self.path == "/api/tts":
             content_length = int(self.headers['Content-Length'])
             post_data = json.loads(self.rfile.read(content_length))
-            segments = post_data.get("segments", [])
-            rate_pct = post_data.get("rate", "-12%")
+            text = post_data.get("text", "").strip()
+            if not text and post_data.get("segments"):
+                text = " ".join(s.get("text", "") for s in post_data["segments"]).strip()
+            rate_pct = post_data.get("rate", "-15%")
             voice = post_data.get("voice", "hi-IN-SwaraNeural")
 
             import asyncio, edge_tts, io, re
-            silence_frame = b'\xff\xf3\x44\xc4' + (b'\x00' * 100)
+            clean_txt = re.sub(r'[.,/#!$%\^&\*;:{}=\-_`~()\[\]"“”‘’?।<>]', ' ', text)
+            clean_txt = re.sub(r'\s+', ' ', clean_txt).strip()
 
             async def gen_audio():
+                comm = edge_tts.Communicate(clean_txt or "hello", voice, rate=rate_pct)
                 buf = io.BytesIO()
-                for seg in segments:
-                    txt = re.sub(r'[.,/#!$%\^&\*;:{}=\-_`~()\[\]"“”‘’?।<>]', ' ', seg.get("text", ""))
-                    txt = re.sub(r'\s+', ' ', txt).strip()
-                    if txt:
-                        comm = edge_tts.Communicate(txt, voice, rate=rate_pct)
-                        async for chunk in comm.stream():
-                            if chunk["type"] == "audio":
-                                buf.write(chunk["data"])
-                    pause_ms = int(seg.get("pause", 0))
-                    if pause_ms > 0:
-                        buf.write(silence_frame * max(1, pause_ms // 26))
+                async for chunk in comm.stream():
+                    if chunk["type"] == "audio":
+                        buf.write(chunk["data"])
                 return buf.getvalue()
-
 
             try:
                 audio_bytes = asyncio.run(gen_audio())
@@ -136,7 +131,6 @@ class VocabHandler(SimpleHTTPRequestHandler):
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({"error": str(e)}).encode("utf-8"))
-
 
 port = int(os.environ.get("PORT", 8000))
 print(f"Server chal raha hai port {port} par...")
