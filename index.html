@@ -694,7 +694,7 @@
             const info = key ? g[key] : null;
             tip.style.display = 'block';
             tip.innerHTML = info
-                ? '💡 <strong style="color:#fde047; font-size:15px;">' + word + '</strong> &nbsp;|&nbsp; 🧩 <strong>Root:</strong> ' + info.root + ' &nbsp;|&nbsp; 🇮🇳 <strong>अर्थ:</strong> ' + info.hindi
+                ? '💡 <strong style="color:#fde047; font-size:15px;">' + word + '</strong> &nbsp;|&nbsp; 🌱 <strong>Root:</strong> ' + info.root + ' &nbsp;|&nbsp; 🇮🇳 <strong>अर्थ:</strong> ' + info.hindi
                 : '💡 <strong style="color:#fde047;">' + word + '</strong> — पूरा विवरण देखने के लिए <button class="chip" onclick="quickSearch(\'' + word + '\')">Learn में खोलें ➔</button>';
         }
         let srsProgress = JSON.parse(localStorage.getItem('wordroot_srs_v1')) || {};
@@ -842,7 +842,7 @@
                         const mean = w.meaning_hi || w.definition || '';
                         return '<div class="saved-item"><div style="flex:1; cursor:pointer;" onclick="quickSearch(\'' + w.word + '\')"><strong style="color:white; font-size:14px; text-transform:capitalize;">' + w.word + pron + '</strong>' +
                             (mean ? '<span style="color:#34d399; font-size:12px;"> — ' + mean + '</span>' : '') +
-                            '<span style="display:block; font-size:11px; color:#94a3b8; margin-top:3px;">🧩 ' + (w.roots || '') + '</span></div>' +
+                            '<span style="display:block; font-size:11px; color:#94a3b8; margin-top:3px;">🌱 ' + (w.roots || '') + '</span></div>' +
                             '<button class="mini-spk" onclick="speakPlainText(\'' + w.word + '\')">🔊</button>' +
                             '<span style="color:#818cf8; font-size:12px; cursor:pointer;" onclick="quickSearch(\'' + w.word + '\')">देखें ➔</span></div>';
                     }).join('') + '</div>'
