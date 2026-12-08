@@ -129,24 +129,59 @@ class VocabHandler(SimpleHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps({"words": results}).encode("utf-8"))
+            
         elif self.path == "/api/suggest":
             content_length = int(self.headers['Content-Length'])
             post_data = json.loads(self.rfile.read(content_length))
             prefix = post_data.get("prefix", "").strip().lower()
-            suggestions = []
-            if len(prefix) >= 2 and os.path.exists("vocab.db"):
-                try:
-                    conn = sqlite3.connect("vocab.db")
-                    cursor = conn.cursor()
-                    cursor.execute(
-                        "SELECT word, definition FROM words WHERE word LIKE ? AND length(word) BETWEEN 3 AND 18 ORDER BY length(word) ASC LIMIT 8",
-                        (f"{prefix}%",)
-                    )
-                    for r in cursor.fetchall():
-                        suggestions.append({"word": r[0], "hint": (r[1] or "")[:55]})
-                    conn.close()
-                except Exception:
-                    pass
+
+            if not hasattr(self.server, "suggest_cache"):
+                self.server.suggest_cache = {}
+
+            if len(prefix) < 2:
+                suggestions = []
+            elif prefix in self.server.suggest_cache:
+                suggestions = self.server.suggest_cache[prefix]
+            else:
+                raw_rows = []
+                if os.path.exists("vocab.db"):
+                    try:
+                        conn = sqlite3.connect("vocab.db")
+                        cursor = conn.cursor()
+                        cursor.execute(
+                            "SELECT word, roots, definition FROM words WHERE word LIKE ? AND roots != '' AND length(word) BETWEEN 5 AND 15 ORDER BY length(word) ASC LIMIT 7",
+                            (f"{prefix}%",)
+                        )
+                        for r in cursor.fetchall():
+                            raw_rows.append({"word": r[0], "roots": r[1], "def": r[2]})
+                        conn.close()
+                    except Exception:
+                        pass
+
+                suggestions = []
+                if raw_rows and API_KEY:
+                    try:
+                        prompt = (
+                            "For Hindi learners, give simple Hindi pronunciation, 2-3 word everyday Hindi meaning, and clean English root word (no Greek symbols) for each word. "
+                            "Return ONLY valid JSON array without markdown: "
+                            "[{\"word\": \"Contradict\", \"pron\": \"कॉन्ट्रैडिक्ट\", \"hindi\": \"विरोध करना\", \"root\": \"contra + dict\"}] "
+                            "Input: " + json.dumps(raw_rows)
+                        )
+                        host = "https://generativelanguage" + ".googleapis" + ".com"
+                        url = host + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + API_KEY
+                        req = urllib.request.Request(url, data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8"), headers={"Content-Type": "application/json"})
+                        with urllib.request.urlopen(req, timeout=8) as resp:
+                            ai_res = json.loads(resp.read().decode("utf-8"))
+                            txt = ai_res["candidates"][0]["content"]["parts"][0]["text"].replace("```json", "").replace("```", "").strip()
+                            suggestions = json.loads(txt)
+                    except Exception:
+                        suggestions = [{"word": i["word"], "pron": "", "hindi": "", "root": i["word"][:4]} for i in raw_rows]
+                else:
+                    suggestions = [{"word": i["word"], "pron": "", "hindi": "", "root": i["word"][:4]} for i in raw_rows]
+
+                if suggestions:
+                    self.server.suggest_cache[prefix] = suggestions
+
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
