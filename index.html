@@ -927,7 +927,7 @@
         }
 
         async function exploreRoot(rootText) {
-            const clean = rootText.replace(/-/g, '').trim();
+            const clean = rootText.trim();
             document.getElementById('rootFamilyTitle').innerText = '🔗 Root Word Family: "' + clean.toUpperCase() + '"';
             document.getElementById('rootFamilyBody').innerHTML = '<p style="color:#94a3b8; text-align:center; padding:20px;">⏳ Easy ➔ Medium ➔ Advanced स्तर तैयार हो रहे हैं...</p>';
             openModal('rootFamilyModal');
