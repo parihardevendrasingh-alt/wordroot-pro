@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WordRoot Pro - Scientific Vocab Builder</title>
+    <title>WordRoot Pro - Smart Vocab Teacher</title>
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#4f46e5">
     <style>
@@ -12,7 +12,7 @@
         nav { background: #111827; border-bottom: 1px solid #1e293b; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 50; }
         .logo { font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 6px; cursor: pointer; }
         .logo span { color: #818cf8; }
-        .search-bar { display: flex; flex: 1; max-width: 420px; gap: 6px; }
+        .search-bar { display: flex; flex: 1; max-width: 400px; gap: 6px; }
         .search-bar input { flex: 1; background: #1e293b; border: 1px solid #334155; color: white; padding: 8px 12px; border-radius: 8px; font-size: 14px; outline: none; }
         .search-bar input:focus { border-color: #6366f1; }
         .btn-search { background: #4f46e5; color: white; padding: 8px 14px; font-size: 13px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -21,10 +21,11 @@
         .step-tab { background: #1e293b; color: #cbd5e1; padding: 7px 11px; font-size: 12px; border: 1px solid #334155; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.15s; }
         .step-tab.active { background: #4f46e5; color: #ffffff; border-color: #818cf8; }
         .saved-badge { background: rgba(250, 204, 21, 0.15); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4); }
-        .routine-bar { background: linear-gradient(90deg, #1e1b4b, #0f172a); border-bottom: 1px solid #312e81; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+        .routine-bar { background: linear-gradient(90deg, #1e1b4b, #0f172a); border-bottom: 1px solid #312e81; padding: 7px 16px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 12px; }
         .routine-step { background: rgba(255,255,255,0.06); border: 1px solid #334155; padding: 4px 10px; border-radius: 20px; cursor: pointer; color: #e2e8f0; }
         .routine-step.done { border-color: #10b981; color: #34d399; background: rgba(16,185,129,0.12); }
-                main { flex: 1; max-width: 1120px; width: 100%; margin: 12px auto; padding: 0 16px; }
+        .tempo-pill { display: flex; align-items: center; gap: 6px; background: #0f172a; border: 1px solid #334155; padding: 3px 10px; border-radius: 20px; color: #38bdf8; font-weight: 600; }
+        main { flex: 1; max-width: 1120px; width: 100%; margin: 12px auto; padding: 0 16px; }
         .view-section { display: none; }
         .view-section.active { display: block; }
         .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 16px 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 12px; }
@@ -33,11 +34,12 @@
         .word-info h2 { font-size: 26px; color: #ffffff; text-transform: capitalize; }
         .phonetic { color: #94a3b8; font-size: 12px; background: #0f172a; padding: 3px 9px; border-radius: 6px; }
         .hindi-pron { color: #38bdf8; font-size: 13px; font-weight: 600; background: rgba(56,189,248,0.12); padding: 3px 9px; border-radius: 6px; }
-        .btn-speak { background: rgba(99, 102, 241, 0.2); color: #818cf8; padding: 6px 11px; border-radius: 8px; border: 1px solid rgba(99,102,241,0.4); font-size: 12px; cursor: pointer; font-weight: 600; }
+        .btn-speak { background: rgba(99, 102, 241, 0.2); color: #818cf8; padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(99,102,241,0.4); font-size: 12px; cursor: pointer; font-weight: 600; }
+        .mini-spk { background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); border-radius: 6px; padding: 2px 7px; font-size: 11px; cursor: pointer; }
         .btn-bookmark { background: #059669; color: white; padding: 8px 14px; font-size: 13px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; }
-        .formula-bar { background: rgba(99, 102, 241, 0.12); border: 1px dashed #6366f1; color: #c7d2fe; padding: 8px 14px; border-radius: 8px; font-size: 13px; }
+        .formula-bar { background: rgba(99, 102, 241, 0.12); border: 1px dashed #6366f1; color: #c7d2fe; padding: 8px 14px; border-radius: 8px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
         .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #94a3b8; font-weight: bold; margin-bottom: 6px; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
         .box { padding: 11px 13px; border-radius: 12px; border: 1px solid; cursor: pointer; }
         .box-prefix { background: rgba(244, 63, 94, 0.1); border-color: rgba(244, 63, 94, 0.35); }
         .box-prefix span { color: #fb7185; font-size: 10px; font-weight: bold; text-transform: uppercase; }
@@ -53,7 +55,7 @@
         .visual-box { width: 120px; height: 120px; min-width: 120px; background: linear-gradient(135deg, #1e1b4b, #0f172a); border: 1px solid #4f46e5; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px; gap: 4px; }
         .visual-emoji { font-size: 42px; line-height: 1.1; }
         .visual-caption { font-size: 10px; color: #a5b4fc; font-weight: 600; }
-        .m-item span { font-size: 10px; text-transform: uppercase; font-weight: bold; color: #818cf8; display: block; margin-bottom: 2px; }
+        .m-item span { font-size: 10px; text-transform: uppercase; font-weight: bold; color: #818cf8; display: inline-block; margin-bottom: 2px; }
         .m-hindi { font-size: 16px; font-weight: bold; color: #ffffff; }
         .m-text { font-size: 13px; color: #cbd5e1; }
         .syn-ant { font-size: 12px; color: #94a3b8; display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
@@ -68,8 +70,8 @@
         .saved-item { background: #0f172a; padding: 10px 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; border: 1px solid #334155; gap: 8px; }
         .btn-del { background: rgba(244, 63, 94, 0.2); color: #fb7185; padding: 5px 9px; font-size: 12px; border-radius: 6px; border: none; cursor: pointer; }
         .quiz-opt { width: 100%; text-align: left; background: #0f172a; border: 1px solid #334155; color: white; padding: 11px 14px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; font-size: 13px; }
-        .mobile-bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #111827; border-top: 1px solid #1e293b; z-index: 60; justify-content: space-around; padding: 6px 4px; }
-        .mob-nav-btn { background: none; border: none; color: #94a3b8; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; font-weight: 600; padding: 4px 8px; }
+        .mobile-bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #111827; border-top: 1px solid #1e293b; z-index: 60; justify-content: space-around; padding: 6px 2px; }
+        .mob-nav-btn { background: none; border: none; color: #94a3b8; font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; font-weight: 600; padding: 4px 6px; }
         .mob-nav-btn.active { color: #818cf8; }
         .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); align-items: center; justify-content: center; padding: 14px; z-index: 100; }
         .modal.active { display: flex; }
@@ -86,7 +88,7 @@
         }
     </style>
 </head>
-    <body>
+<body>
     <nav>
         <div class="logo" onclick="switchView('learn')">🧩 Word<span>Root</span> Pro</div>
         <div class="search-bar">
@@ -95,20 +97,24 @@
         </div>
         <div class="nav-steps">
             <button id="nav-learn" onclick="switchView('learn')" class="step-tab active hide-mob">1. 📚 Learn & Roots</button>
-            <button id="nav-story" onclick="switchView('story')" class="step-tab hide-mob">2. 📖 Story Weaver</button>
-            <button id="nav-cards" onclick="switchView('cards')" class="step-tab hide-mob">3. 🃏 Smart Cards</button>
+            <button id="nav-story" onclick="switchView('story')" class="step-tab hide-mob">2. 📖 Story</button>
+            <button id="nav-cards" onclick="switchView('cards')" class="step-tab hide-mob">3. 🃏 Cards</button>
             <button id="nav-quiz" onclick="switchView('quiz')" class="step-tab hide-mob">4. 🧠 Quiz</button>
+            <button onclick="openWalkingAudio()" class="step-tab hide-mob" style="color:#38bdf8; border-color:rgba(56,189,248,0.4);">🎧 Audio</button>
             <button onclick="openModal('savedModal')" class="step-tab saved-badge">★ Saved (<span id="savedCount">0</span>)</button>
         </div>
     </nav>
 
     <div class="routine-bar">
-        <span style="color:#a5b4fc; font-weight:bold;">🎯 आज का वैज्ञानिक लक्ष्य:</span>
-        <span id="goal-roots" onclick="openModal('rootsModal')" class="routine-step">1. 5 Roots सीखें (0/5)</span>
-        <span style="color:#475569;">➔</span>
-        <span id="goal-story" onclick="switchView('story')" class="routine-step">2. 1 Story पढ़ें (0/1)</span>
-        <span style="color:#475569;">➔</span>
-        <span id="goal-cards" onclick="switchView('cards')" class="routine-step">3. 10 Cards दोहराएं (0/10)</span>
+        <span style="color:#a5b4fc; font-weight:bold;">🎯 आज का लक्ष्य:</span>
+        <span id="goal-roots" onclick="openModal('rootsModal')" class="routine-step">1. 5 Roots (0/5)</span>
+        <span id="goal-story" onclick="switchView('story')" class="routine-step">2. 1 Story (0/1)</span>
+        <span id="goal-cards" onclick="switchView('cards')" class="routine-step">3. 10 Cards (0/10)</span>
+        <div class="tempo-pill" title="पूरी ऐप की आवाज़ की गति बदलें">
+            <span>🐢</span>
+            <input type="range" id="globalTempoSlider" min="0.70" max="1.20" step="0.05" value="0.85" oninput="setGlobalTempo(this.value)" style="width:75px; cursor:pointer;">
+            <span id="globalTempoLabel">0.85x</span>
+        </div>
     </div>
 
     <main>
@@ -119,8 +125,9 @@
                         <h2 id="displayWord">Thermometer</h2>
                         <span id="phonetic" class="phonetic">/θəˈmɒmɪtə/</span>
                         <span id="hindiPron" class="hindi-pron">(थर-मॉ-मि-टर)</span>
-                        <button onclick="speakCurrentWord()" class="btn-speak">🔊 सुनें</button>
-                        <button onclick="stopAllAudio()" class="btn-del">⏹️ Stop</button>
+                        <button onclick="speakPlainWord()" class="btn-speak" title="केवल शब्द सुनें">🔊</button>
+                        <button onclick="teachCurrentWordLesson()" class="step-tab" style="color:#38bdf8; border-color:#38bdf8;">🎧 पाठ सुनें</button>
+                        <button onclick="stopAllAudio()" class="btn-del" title="आवाज़ तुरंत रोकें">⏹️ Stop</button>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button onclick="openModal('rootsModal')" class="step-tab" style="color:#34d399; border-color:#10b981;">📚 400+ A-Z Library</button>
@@ -128,20 +135,21 @@
                     </div>
                 </div>
 
-                <div class="formula-bar" id="formulaBar">
-                    🧮 <strong>Therm</strong> (गर्मी) + <strong>Meter</strong> (मापना) = <strong>तापमापी यंत्र</strong>
+                <div class="formula-bar">
+                    <div id="formulaBar">🧮 <strong>Therm</strong> (गर्मी) + <strong>Meter</strong> (मापना) = <strong>तापमापी यंत्र</strong></div>
+                    <button onclick="teachFormulaAudio()" class="mini-spk" title="सूत्र सुनें">🔊</button>
                 </div>
 
                 <div>
                     <div class="section-title">Word Breakdown (Prefix • Root Words • Suffix — जड़ पर क्लिक करके परिवार देखें)</div>
                     <div class="grid" id="breakdownGrid">
                         <div class="box box-root" onclick="exploreRoot('Therm')">
-                            <span>Root Word 1 (Mool) 🔍</span>
+                            <div style="display:flex; justify-content:space-between; align-items:center;"><span>Root Word 1 (Mool) 🔍</span><button class="mini-spk" onclick="event.stopPropagation(); teachPartAudio('Therm', 'गर्मी या तापमान')">🔊</button></div>
                             <div class="box-word">Therm</div>
                             <div class="box-mean">Heat / Garmi (गर्मी)</div>
                         </div>
                         <div class="box box-root" onclick="exploreRoot('Meter')">
-                            <span>Root Word 2 (Mool) 🔍</span>
+                            <div style="display:flex; justify-content:space-between; align-items:center;"><span>Root Word 2 (Mool) 🔍</span><button class="mini-spk" onclick="event.stopPropagation(); teachPartAudio('Meter', 'मापना या यंत्र')">🔊</button></div>
                             <div class="box-word">Meter</div>
                             <div class="box-mean">Measure / Maapna (मापना)</div>
                         </div>
@@ -152,15 +160,15 @@
                         <div class="meaning-top-row">
                             <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
                                 <div class="m-item">
-                                    <span>Hindi Meaning (हिंदी अर्थ)</span>
+                                    <span>Hindi Meaning (हिंदी अर्थ)</span> <button onclick="teachMeaningAudio()" class="mini-spk" title="अर्थ सुनें">🔊</button>
                                     <div id="hindiMeaning" class="m-hindi">तापमापी यंत्र (तापमान मापने का यंत्र)</div>
                                 </div>
                                 <div class="m-item">
-                                    <span>English Meaning</span>
+                                    <span>English Meaning</span> <button onclick="speakPlainText(document.getElementById('englishMeaning').innerText)" class="mini-spk" title="अंग्रेजी अर्थ सुनें">🔊</button>
                                     <div id="englishMeaning" class="m-text">An instrument for measuring and indicating temperature.</div>
                                 </div>
                                 <div class="syn-ant">
-                                    <div><strong style="color:#34d399;">Synonyms:</strong> <span id="synonymsText">Gauge, Sensor, Indicator</span></div>
+                                    <div><strong style="color:#34d399;">Synonyms:</strong> <span id="synonymsText">Gauge, Sensor, Indicator</span> <button onclick="speakPlainText(document.getElementById('synonymsText').innerText)" class="mini-spk">🔊</button></div>
                                     <div><strong style="color:#fb7185;">Antonyms:</strong> <span id="antonymsText">—</span></div>
                                 </div>
                             </div>
@@ -171,13 +179,14 @@
                         </div>
 
                         <div class="m-item">
-                            <span>Example Sentence</span>
+                            <span>Example Sentence</span> <button onclick="speakPlainText(document.getElementById('exampleSentence').innerText)" class="mini-spk" title="उदाहरण वाक्य सुनें">🔊</button>
                             <div id="exampleSentence" class="m-example">"The doctor used a thermometer to check the fever."</div>
                         </div>
 
                         <div class="personal-note-box">
                             <input type="text" id="personalSentenceInput" placeholder="अपने जीवन से जुड़ा एक वाक्य यहाँ लिखें...">
-                            <button onclick="savePersonalSentence()" class="btn-search" style="background:#059669;">💾 वाक्य सेव करें</button>
+                            <button onclick="speakPlainText(document.getElementById('personalSentenceInput').value)" class="btn-speak" title="अपना वाक्य सुनें">🔊</button>
+                            <button onclick="savePersonalSentence()" class="btn-search" style="background:#059669;">💾 Save</button>
                         </div>
                     </div>
 
@@ -193,7 +202,7 @@
                             </div>
                         </div>
                         <div style="margin-top:12px; padding-top:10px; border-top:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:11px; color:#94a3b8;">अगला वैज्ञानिक चरण:</span>
+                            <span style="font-size:11px; color:#94a3b8;">अगला चरण:</span>
                             <button onclick="switchView('story')" class="step-tab" style="color:#c084fc; border-color:#9333ea;">2. कहानी में प्रयोग देखें ➔</button>
                         </div>
                     </div>
@@ -206,16 +215,20 @@
                 <div class="word-top">
                     <div>
                         <h3 style="color:#c084fc;">2. 📖 Interactive Story Weaver (संदर्भ में सीखें)</h3>
-                        <p style="font-size:12px; color:#94a3b8; margin-top:2px;">कहानी में पीले रंग के अंग्रेजी शब्दों पर टैप/क्लिक करें—तुरंत वहीं उनका Root और हिंदी अर्थ दिखेगा।</p>
+                        <p style="font-size:12px; color:#94a3b8; margin-top:2px;">कहानी के पीले शब्दों पर टैप करें—तुरंत उसका उच्चारण बोलेगा और Root व अर्थ दिखेगा।</p>
                     </div>
-                    <button onclick="switchView('cards')" class="step-tab" style="color:#34d399; border-color:#10b981;">3. Smart Cards पर जाएं ➔</button>
+                    <button onclick="switchView('cards')" class="step-tab" style="color:#34d399; border-color:#10b981;">3. Smart Cards ➔</button>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
                     <input type="text" id="storyWordsInput" placeholder="शब्द लिखें या Saved Words अपने आप आएंगे..." style="flex:1; min-width:220px; background:#0f172a; border:1px solid #334155; color:white; padding:10px 12px; border-radius:8px; font-size:13px;">
                     <button id="weaveBtn" onclick="generateInteractiveStory()" class="btn-search" style="background:#9333ea;">✨ कहानी बनाएं</button>
                 </div>
-                <div id="storyBox" style="background:#0f172a; border:1px solid #334155; border-radius:12px; padding:16px; font-size:15px; line-height:1.9; color:#e2e8f0; min-height:130px;">
+                <div id="storyBox" style="background:#0f172a; border:1px solid #334155; border-radius:12px; padding:16px; font-size:15px; line-height:1.9; color:#e2e8f0; min-height:120px;">
                     <span style="color:#64748b;">ऊपर "कहानी बनाएं" दबाएं—आपके चुने हुए शब्दों से एक रोचक हिंदी कहानी बनेगी।</span>
+                </div>
+                <div id="storyAudioControls" style="display:none; gap:8px;">
+                    <button onclick="listenFullStory()" class="btn-speak">🔊 पूरी कहानी सुनें</button>
+                    <button onclick="stopAllAudio()" class="btn-del">⏹️ Stop</button>
                 </div>
                 <div id="storyWordTooltip" class="story-tooltip"></div>
             </div>
@@ -226,7 +239,7 @@
                 <div class="word-top">
                     <div>
                         <h3 style="color:#34d399;">3. 🃏 Spaced Repetition Flashcards (SRS)</h3>
-                        <p style="font-size:12px; color:#94a3b8; margin-top:2px;">कठिन शब्द 3 कार्ड बाद दोबारा और आसान शब्द कुछ दिन बाद दोहराए जाएंगे।</p>
+                        <p style="font-size:12px; color:#94a3b8; margin-top:2px;">आगे प्रश्न सुनें, कार्ड पलटें, और कठिनाई के अनुसार दोहराव तय करें।</p>
                     </div>
                     <div style="display:flex; gap:6px;">
                         <button id="deck-roots" onclick="setFlashDeck('roots')" class="step-tab active">All Roots (400+)</button>
@@ -247,13 +260,14 @@
             </div>
         </section>
     </main>
+
     <div class="mobile-bottom-nav">
         <button id="mob-learn" onclick="switchView('learn')" class="mob-nav-btn active"><span>📚</span>1. Learn</button>
         <button id="mob-story" onclick="switchView('story')" class="mob-nav-btn"><span>📖</span>2. Story</button>
         <button id="mob-cards" onclick="switchView('cards')" class="mob-nav-btn"><span>🃏</span>3. Cards</button>
         <button id="mob-quiz" onclick="switchView('quiz')" class="mob-nav-btn"><span>🧠</span>4. Quiz</button>
+        <button id="mob-audio" onclick="openWalkingAudio()" class="mob-nav-btn" style="color:#38bdf8;"><span>🎧</span>Audio</button>
     </div>
-
     <div id="savedModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -290,13 +304,163 @@
         </div>
     </div>
 
+    <div id="walkingAudioModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🎧 Pimsleur Walking & Hands-Free Audio</h3>
+                <button onclick="stopAllAudio(); closeModal('walkingAudioModal')" style="background:none; color:#94a3b8; font-size:18px; border:none; cursor:pointer;">✖</button>
+            </div>
+            <div id="walkingAudioBody"></div>
+        </div>
+    </div>
+
     <script src="roots_data.js"></script>
     <script>
         let savedWords = JSON.parse(localStorage.getItem('wordroot_saved')) || [];
-        let wordCache = JSON.parse(localStorage.getItem('wordroot_cache_v2')) || {};
+        let wordCache = JSON.parse(localStorage.getItem('wordroot_cache_v3')) || {};
         let dailyGoals = JSON.parse(localStorage.getItem('wordroot_goals_' + new Date().toDateString())) || { roots: 0, story: 0, cards: 0 };
+        let globalTempo = parseFloat(localStorage.getItem('wordroot_tempo')) || 0.85;
         let currentWordData = null;
         let currentLibTab = 'roots';
+
+        let activeAudio = null;
+        let activeTimers = [];
+        let isWalkingActive = false;
+        const clipCache = {};
+
+        function setGlobalTempo(val) {
+            globalTempo = parseFloat(val);
+            localStorage.setItem('wordroot_tempo', globalTempo);
+            const lbl = document.getElementById('globalTempoLabel');
+            const sld = document.getElementById('globalTempoSlider');
+            const wLbl = document.getElementById('walkSpeedLabel');
+            const wSld = document.getElementById('walkSpeedSlider');
+            if (lbl) lbl.innerText = globalTempo.toFixed(2) + 'x';
+            if (sld) sld.value = globalTempo;
+            if (wLbl) wLbl.innerText = globalTempo.toFixed(2) + 'x';
+            if (wSld) wSld.value = globalTempo;
+        }
+
+        function stopAllAudio() {
+            isWalkingActive = false;
+            activeTimers.forEach(t => clearTimeout(t));
+            activeTimers = [];
+            if (activeAudio) {
+                activeAudio.pause();
+                activeAudio = null;
+            }
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+        }
+
+        async function playTeacherClips(clips, onComplete) {
+            stopAllAudio();
+            const cleanClips = (clips || []).filter(c => c && c.text && c.text.trim());
+            if (!cleanClips.length) { if (onComplete) onComplete(); return; }
+            const ratePct = Math.round((globalTempo - 1.0) * 100) + '%';
+
+            try {
+                const urls = await Promise.all(cleanClips.map(async function(c) {
+                    const key = ratePct + '|' + c.text.trim();
+                    if (clipCache[key]) return clipCache[key];
+                    const res = await fetch('/api/tts', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ text: c.text.trim(), rate: ratePct, voice: 'hi-IN-SwaraNeural' })
+                    });
+                    if (!res.ok) throw new Error('TTS fallback');
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    clipCache[key] = url;
+                    return url;
+                }));
+
+                let idx = 0;
+                function playNext() {
+                    if (idx >= urls.length) { if (onComplete) onComplete(); return; }
+                    const audio = new Audio(urls[idx]);
+                    activeAudio = audio;
+                    const pauseMs = cleanClips[idx].pause || 0;
+                    audio.onended = function() {
+                        idx++;
+                        const t = setTimeout(playNext, pauseMs);
+                        activeTimers.push(t);
+                    };
+                    audio.play().catch(() => { if (onComplete) onComplete(); });
+                }
+                playNext();
+            } catch (e) {
+                let idx = 0;
+                function fallbackNext() {
+                    if (idx >= cleanClips.length) { if (onComplete) onComplete(); return; }
+                    const u = new SpeechSynthesisUtterance(cleanClips[idx].text);
+                    u.lang = 'hi-IN';
+                    u.rate = globalTempo;
+                    const pauseMs = cleanClips[idx].pause || 0;
+                    u.onend = function() {
+                        idx++;
+                        const t = setTimeout(fallbackNext, pauseMs);
+                        activeTimers.push(t);
+                    };
+                    window.speechSynthesis.speak(u);
+                }
+                fallbackNext();
+            }
+        }
+        function speakPlainText(txt) {
+            if (!txt || !txt.trim()) return;
+            playTeacherClips([{ text: txt.trim(), pause: 0 }]);
+        }
+
+        function speakPlainWord() {
+            speakPlainText(document.getElementById('displayWord').innerText);
+        }
+
+        function teachPartAudio(partWord, partMeaning) {
+            const cleanPart = partWord.toLowerCase().replace(/-/g, '').trim();
+            const cleanMean = partMeaning.split('(')[0].replace(/\//g, ' या ').trim();
+            playTeacherClips([
+                { text: cleanPart, pause: 450 },
+                { text: "जिसका मूल अर्थ होता है " + cleanMean, pause: 0 }
+            ]);
+        }
+
+        function teachFormulaAudio() {
+            const txt = document.getElementById('formulaBar').innerText.replace(/[🧮+=]/g, ' ');
+            speakPlainText(txt);
+        }
+
+        function teachMeaningAudio() {
+            const hindi = document.getElementById('hindiMeaning').innerText.split('(')[0].trim();
+            const eng = document.getElementById('englishMeaning').innerText;
+            playTeacherClips([
+                { text: "इसका हिंदी अर्थ है " + hindi, pause: 600 },
+                { text: "In English, " + eng, pause: 0 }
+            ]);
+        }
+
+        function teachCurrentWordLesson() {
+            const word = document.getElementById('displayWord').innerText;
+            const hindi = document.getElementById('hindiMeaning').innerText.split('(')[0].trim();
+            const eng = document.getElementById('englishMeaning').innerText;
+            const boxes = document.querySelectorAll('#breakdownGrid .box');
+
+            let clips = [
+                { text: "आज का शब्द है", pause: 350 },
+                { text: word, pause: 700 },
+                { text: "आइए इसे जड़ों में तोड़कर समझते हैं", pause: 450 }
+            ];
+
+            boxes.forEach(function(box) {
+                const pWord = box.querySelector('.box-word').innerText.replace(/-/g, '').toLowerCase().trim();
+                const pMean = box.querySelector('.box-mean').innerText.split('(')[0].replace(/\//g, ' या ').trim();
+                clips.push({ text: pWord, pause: 400 });
+                clips.push({ text: "जिसका अर्थ है " + pMean, pause: 600 });
+            });
+
+            clips.push({ text: "इसलिए " + word + " का पूरा हिंदी अर्थ हुआ " + hindi, pause: 700 });
+            clips.push({ text: "In English it means " + eng, pause: 0 });
+            playTeacherClips(clips);
+        }
 
         function saveGoals() {
             localStorage.setItem('wordroot_goals_' + new Date().toDateString(), JSON.stringify(dailyGoals));
@@ -307,13 +471,14 @@
             const gR = document.getElementById('goal-roots');
             const gS = document.getElementById('goal-story');
             const gC = document.getElementById('goal-cards');
-            gR.innerText = '1. 5 Roots सीखें (' + Math.min(5, dailyGoals.roots) + '/5)';
-            gS.innerText = '2. 1 Story पढ़ें (' + Math.min(1, dailyGoals.story) + '/1)';
-            gC.innerText = '3. 10 Cards दोहराएं (' + Math.min(10, dailyGoals.cards) + '/10)';
+            gR.innerText = '1. 5 Roots (' + Math.min(5, dailyGoals.roots) + '/5)';
+            gS.innerText = '2. 1 Story (' + Math.min(1, dailyGoals.story) + '/1)';
+            gC.innerText = '3. 10 Cards (' + Math.min(10, dailyGoals.cards) + '/10)';
             if (dailyGoals.roots >= 5) gR.classList.add('done');
             if (dailyGoals.story >= 1) gS.classList.add('done');
             if (dailyGoals.cards >= 10) gC.classList.add('done');
         }
+
         function switchView(viewName) {
             stopAllAudio();
             document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
@@ -336,24 +501,6 @@
             } else if (viewName === 'quiz') {
                 renderQuizQuestion(false);
             }
-        }
-
-        function stopAllAudio() {
-            if (window.speechSynthesis) window.speechSynthesis.cancel();
-        }
-
-        function speakText(text) {
-            stopAllAudio();
-            const clean = (text || '').replace(/[^a-zA-Z\s-]/g, ' ').trim();
-            if (!clean) return;
-            const u = new SpeechSynthesisUtterance(clean);
-            u.lang = 'en-IN';
-            u.rate = 0.85;
-            window.speechSynthesis.speak(u);
-        }
-
-        function speakCurrentWord() {
-            speakText(document.getElementById('displayWord').innerText);
         }
 
         function safeParseJSON(raw) {
@@ -388,7 +535,7 @@
             }
 
             const btn = document.getElementById('searchBtn');
-            btn.innerText = '⏳ लोड हो रहा है...';
+            btn.innerText = '⏳ लोड...';
             btn.disabled = true;
             document.getElementById('displayWord').innerText = word + '...';
 
@@ -405,7 +552,7 @@
                 const rawText = result.candidates[0].content.parts[0].text;
                 const data = safeParseJSON(rawText);
                 wordCache[cacheKey] = data;
-                localStorage.setItem('wordroot_cache_v2', JSON.stringify(wordCache));
+                localStorage.setItem('wordroot_cache_v3', JSON.stringify(wordCache));
                 renderWordData(data);
             } catch (err) {
                 document.getElementById('displayWord').innerText = word;
@@ -441,7 +588,9 @@
                 let boxClass = 'box-root', label = 'Root Word (Mool)';
                 if (part.type.toLowerCase() === 'prefix') { boxClass = 'box-prefix'; label = 'Prefix (Aage)'; }
                 else if (part.type.toLowerCase() === 'suffix') { boxClass = 'box-suffix'; label = 'Suffix (Peeche)'; }
-                grid.innerHTML += '<div class="box ' + boxClass + '" onclick="exploreRoot(\'' + part.text.replace(/'/g, '') + '\')"><span>' + label + ' 🔍</span><div class="box-word">' + part.text + '</div><div class="box-mean">' + part.meaning + '</div></div>';
+                const safeW = part.text.replace(/'/g, '');
+                const safeM = part.meaning.replace(/'/g, '');
+                grid.innerHTML += '<div class="box ' + boxClass + '" onclick="exploreRoot(\'' + safeW + '\')"><div style="display:flex; justify-content:space-between; align-items:center;"><span>' + label + ' 🔍</span><button class="mini-spk" onclick="event.stopPropagation(); teachPartAudio(\'' + safeW + '\', \'' + safeM + '\')">🔊</button></div><div class="box-word">' + part.text + '</div><div class="box-mean">' + part.meaning + '</div></div>';
             });
 
             if (data.related && data.related.length > 0) {
@@ -487,8 +636,8 @@
             list.innerHTML = savedWords.map((item, idx) =>
                 '<div class="saved-item"><div style="flex:1; cursor:pointer;" onclick="closeModal(\'savedModal\'); switchView(\'learn\'); if(savedWords[' + idx + '].fullData) renderWordData(savedWords[' + idx + '].fullData); else quickSearch(\'' + item.word + '\');">' +
                 '<strong style="color:white; text-transform:capitalize;">' + item.word + '</strong> <span style="color:#94a3b8; font-size:12px;">— ' + item.hindi.split('(')[0] + '</span>' +
-                (item.personalSentence ? '<div style="color:#34d399; font-size:11px; margin-top:3px;">✍️ "' + item.personalSentence + '"</div>' : '') +
-                '</div><button class="btn-del" onclick="deleteSavedWord(' + idx + ')">🗑️</button></div>'
+                (item.personalSentence ? '<div style="color:#34d399; font-size:11px; margin-top:3px;">✍️ "' + item.personalSentence + '" <button class="mini-spk" onclick="event.stopPropagation(); speakPlainText(\'' + item.personalSentence.replace(/'/g, '') + '\')">🔊</button></div>' : '') +
+                '</div><button class="mini-spk" onclick="speakPlainText(\'' + item.word.replace(/'/g, '') + '\')">🔊</button><button class="btn-del" onclick="deleteSavedWord(' + idx + ')">🗑️</button></div>'
             ).join('');
         }
 
@@ -498,7 +647,9 @@
             const btn = document.getElementById('weaveBtn');
             const box = document.getElementById('storyBox');
             const tip = document.getElementById('storyWordTooltip');
+            const audioCtrl = document.getElementById('storyAudioControls');
             tip.style.display = 'none';
+            audioCtrl.style.display = 'none';
             btn.disabled = true;
             box.innerHTML = '<p style="color:#c084fc; text-align:center;">⏳ आपके शब्दों से इंटरैक्टिव कहानी बन रही है...</p>';
 
@@ -513,11 +664,13 @@
                 const result = await res.json();
                 const parsed = safeParseJSON(result.candidates[0].content.parts[0].text);
                 window.storyGlossary = parsed.glossary || {};
-                const htmlStory = (parsed.story || '').replace(/\*\*(.*?)\*\*/g, function(_, w) {
+                window.rawStoryText = parsed.story || '';
+                const htmlStory = window.rawStoryText.replace(/\*\*(.*?)\*\*/g, function(_, w) {
                     const cleanW = w.trim();
-                    return '<span class="highlight-word" onclick="showStoryWordInfo(\'' + cleanW.replace(/'/g, '') + '\')" onmouseover="showStoryWordInfo(\'' + cleanW.replace(/'/g, '') + '\')">' + cleanW + '</span>';
+                    return '<span class="highlight-word" onclick="showStoryWordInfo(\'' + cleanW.replace(/'/g, '') + '\')">' + cleanW + '</span>';
                 });
                 box.innerHTML = htmlStory;
+                audioCtrl.style.display = 'flex';
                 dailyGoals.story++;
                 saveGoals();
             } catch (e) {
@@ -527,7 +680,14 @@
             }
         }
 
+        function listenFullStory() {
+            const clean = (window.rawStoryText || '').replace(/\*\*/g, '');
+            const sentences = clean.split(/[।.!?]+/).map(s => s.trim()).filter(Boolean);
+            playTeacherClips(sentences.map(s => ({ text: s, pause: 750 })));
+        }
+
         function showStoryWordInfo(word) {
+            speakPlainText(word);
             const tip = document.getElementById('storyWordTooltip');
             const g = window.storyGlossary || {};
             const key = Object.keys(g).find(k => k.toLowerCase() === word.toLowerCase());
@@ -571,13 +731,9 @@
             if (!flashQueue.length) return;
             const current = flashQueue.shift();
             const dayMs = 24 * 60 * 60 * 1000;
-            if (level === 'hard') {
-                flashQueue.splice(Math.min(3, flashQueue.length), 0, current);
-            } else if (level === 'good') {
-                srsProgress[current.id] = Date.now() + dayMs;
-            } else if (level === 'easy') {
-                srsProgress[current.id] = Date.now() + (4 * dayMs);
-            }
+            if (level === 'hard') flashQueue.splice(Math.min(3, flashQueue.length), 0, current);
+            else if (level === 'good') srsProgress[current.id] = Date.now() + dayMs;
+            else if (level === 'easy') srsProgress[current.id] = Date.now() + (4 * dayMs);
             localStorage.setItem('wordroot_srs_v1', JSON.stringify(srsProgress));
             dailyGoals.cards++;
             saveGoals();
@@ -592,6 +748,7 @@
                 return;
             }
             const c = flashQueue[0];
+            const cleanFront = c.front.toLowerCase().replace(/\//g, ' or ').replace(/-/g, '').trim();
             const bg = flashFlipped ? 'linear-gradient(135deg,#064e3b,#0f172a)' : 'linear-gradient(135deg,#1e1b4b,#0f172a)';
             const border = flashFlipped ? '#34d399' : '#6366f1';
             const inner = flashFlipped
@@ -599,11 +756,12 @@
                 : '<div style="font-size:11px; color:#a5b4fc; margin-bottom:8px;">💡 बचे हुए कार्ड: ' + flashQueue.length + ' (अर्थ देखने के लिए कार्ड पर टैप करें)</div><div style="font-size:26px; font-weight:bold; color:white;">' + c.front + '</div>';
 
             const controls = flashFlipped
-                ? '<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:12px;">' +
+                ? '<div style="display:flex; gap:8px; margin-top:10px;"><button class="btn-speak" style="flex:1; padding:9px;" onclick="teachPartAudio(\'' + cleanFront.replace(/'/g, '') + '\', \'' + c.back.replace(/'/g, '') + '\')">🔊 अर्थ सुनें</button></div>' +
+                  '<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:8px;">' +
                   '<button class="btn-search" style="background:#be123c;" onclick="rateFlashcard(\'hard\')">🔴 कठिन (3 कार्ड बाद)</button>' +
                   '<button class="btn-search" style="background:#b45309;" onclick="rateFlashcard(\'good\')">🟡 ठीक-ठाक (कल)</button>' +
                   '<button class="btn-search" style="background:#047857;" onclick="rateFlashcard(\'easy\')">🟢 आसान (4 दिन बाद)</button></div>'
-                : '<div style="display:flex; gap:8px; margin-top:12px;"><button class="btn-speak" style="flex:1; padding:10px;" onclick="speakText(\'' + c.front.replace(/'/g, '') + '\')">🔊 उच्चारण सुनें</button><button class="btn-search" style="flex:2; padding:10px;" onclick="flashFlipped=true; renderFlashcardUI();">👁️ अर्थ देखें (Flip)</button></div>';
+                : '<div style="display:flex; gap:8px; margin-top:12px;"><button class="btn-speak" style="flex:1; padding:10px;" onclick="speakPlainText(\'' + cleanFront.replace(/'/g, '') + '\')">🔊 प्रश्न सुनें</button><button class="btn-search" style="flex:2; padding:10px;" onclick="flashFlipped=true; renderFlashcardUI();">👁️ अर्थ देखें (Flip)</button></div>';
 
             area.innerHTML = '<div onclick="flashFlipped=!flashFlipped; renderFlashcardUI();" style="background:' + bg + '; border:2px solid ' + border + '; border-radius:16px; padding:34px 18px; text-align:center; min-height:175px; display:flex; flex-direction:column; justify-content:center; align-items:center; cursor:pointer;">' + inner + '</div>' + controls;
         }
@@ -628,8 +786,9 @@
                 if (!opts.includes(r)) opts.push(r);
             }
             opts.sort(() => 0.5 - Math.random());
+            const cleanQ = target.q.toLowerCase().replace(/\//g, ' or ').replace(/-/g, '').trim();
 
-            area.innerHTML = '<div style="background:#0f172a; padding:14px; border-radius:10px; border:1px solid #334155; margin-bottom:12px;"><span style="font-size:11px; color:#818cf8; font-weight:bold;">' + target.cat + ' — सही अर्थ चुनें:</span><div style="font-size:22px; font-weight:bold; color:white; margin-top:4px;">' + target.q + '</div></div>' +
+            area.innerHTML = '<div style="background:#0f172a; padding:14px; border-radius:10px; border:1px solid #334155; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;"><div><span style="font-size:11px; color:#818cf8; font-weight:bold;">' + target.cat + ' — सही अर्थ चुनें:</span><div style="font-size:22px; font-weight:bold; color:white; margin-top:4px;">' + target.q + '</div></div><button class="btn-speak" onclick="speakPlainText(\'' + cleanQ.replace(/'/g, '') + '\')">🔊 सुनें</button></div>' +
                 opts.map(o => '<button class="quiz-opt" onclick="checkQuizAnswer(this, ' + (o === target.a) + ', \'' + (target.ex || '').replace(/'/g, '') + '\')">' + o + '</button>').join('') +
                 '<div id="quizFeedback"></div><button onclick="renderQuizQuestion(false)" class="btn-search" style="width:100%; margin-top:8px;">अगला प्रश्न ➔</button>';
         }
@@ -641,7 +800,8 @@
             else { btn.style.background = '#881337'; btn.style.borderColor = '#fb7185'; btn.innerText += ' ❌ गलत'; }
             document.getElementById('quizScoreBadge').innerText = 'Score: ' + quizScore + '/' + quizTotal;
             if (exWord) {
-                document.getElementById('quizFeedback').innerHTML = '<div style="background:rgba(99,102,241,0.12); border:1px solid #6366f1; padding:10px; border-radius:8px; margin-top:8px; display:flex; justify-content:space-between; align-items:center;"><span style="font-size:13px;">💡 उदाहरण शब्द: <strong>' + exWord + '</strong></span><button class="chip" onclick="quickSearch(\'' + exWord + '\')">पूरा ब्रेकडाउन देखें ➔</button></div>';
+                speakPlainText(exWord);
+                document.getElementById('quizFeedback').innerHTML = '<div style="background:rgba(99,102,241,0.12); border:1px solid #6366f1; padding:10px; border-radius:8px; margin-top:8px; display:flex; justify-content:space-between; align-items:center;"><span style="font-size:13px;">💡 उदाहरण शब्द: <strong>' + exWord + '</strong> <button class="mini-spk" onclick="speakPlainText(\'' + exWord + '\')">🔊</button></span><button class="chip" onclick="quickSearch(\'' + exWord + '\')">ब्रेकडाउन देखें ➔</button></div>';
             }
         }
 
@@ -659,32 +819,28 @@
                 : currentLibTab === 'suffixes' ? (typeof ALL_SUFFIXES_DATA !== 'undefined' ? ALL_SUFFIXES_DATA : [])
                 : (typeof ALL_ROOTS_DATA !== 'undefined' ? ALL_ROOTS_DATA : []);
             document.getElementById('totalRootsCount').innerText = list.length;
-            const filtered = list.filter(i => i.root.toLowerCase().includes(q.toLowerCase()) || i.meaning.toLowerCase().includes(q.toLowerCase()) || i.ex.toLowerCase().includes(q.toLowerCase()));
-            document.getElementById('rootLibraryList').innerHTML = filtered.map(i =>
-                '<div class="saved-item"><div><strong style="color:#34d399;">' + i.root + '</strong><span style="display:block; font-size:12px; color:#cbd5e1;">' + i.meaning + '</span></div><button class="chip" onclick="quickSearch(\'' + i.ex + '\')">Try: ' + i.ex + ' ➔</button></div>'
-            ).join('') || '<p style="color:#64748b; text-align:center; padding:15px;">कोई परिणाम नहीं मिला।</p>';
-        }
+                        confirmClips.push({ text: "आइए पिछले पांच शब्दों को एक बार जल्दी से दोहरा लें", pause: 500 });
+                        walkRecapList.forEach(function(r) {
+                            confirmClips.push({ text: r.t + " यानी " + r.m, pause: 500 });
+                        });
+                        walkRecapList = [];
+                    }
 
-        async function exploreRoot(rootText) {
-            const clean = rootText.replace(/-/g, '').trim();
-            document.getElementById('rootFamilyTitle').innerText = '🔗 Root Word Family: "' + clean.toUpperCase() + '"';
-            document.getElementById('rootFamilyBody').innerHTML = '<p style="color:#94a3b8; text-align:center; padding:20px;">⏳ इस जड़ से बने शब्द खोजे जा रहे हैं...</p>';
-            openModal('rootFamilyModal');
-            try {
-                const res = await fetch('/api/root_words', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ root: clean }) });
-                const data = await res.json();
-                const words = data.words || [];
-                document.getElementById('rootFamilyBody').innerHTML = words.length
-                    ? '<div class="saved-list">' + words.map(w => '<div class="saved-item" style="cursor:pointer;" onclick="quickSearch(\'' + w.word + '\')"><div><strong style="color:white; text-transform:capitalize;">' + w.word + '</strong><span style="display:block; font-size:11px; color:#94a3b8;">' + (w.roots || w.definition).slice(0, 85) + '</span></div><span style="color:#818cf8; font-size:12px;">देखें ➔</span></div>').join('') + '</div>'
-                    : '<p style="color:#94a3b8; text-align:center;">इस रूट के लिए कोई स्थानीय शब्द नहीं मिला।</p>';
-            } catch (e) {
-                document.getElementById('rootFamilyBody').innerHTML = '<p style="color:#fb7185;">डेटा लोड करने में त्रुटि हुई।</p>';
-            }
+                    playTeacherClips(confirmClips, function() {
+                        if (!isWalkingActive) return;
+                        walkIdx++;
+                        const t2 = setTimeout(runWalkingStep, 1200);
+                        activeTimers.push(t2);
+                    });
+                }, 3500);
+                activeTimers.push(t1);
+            });
         }
 
         function openModal(id) { document.getElementById(id).classList.add('active'); }
         function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 
+        setGlobalTempo(globalTempo);
         updateSavedUI();
         updateGoalsUI();
         renderRootLibrary('');
@@ -692,5 +848,3 @@
     </script>
 </body>
 </html>
-
-
