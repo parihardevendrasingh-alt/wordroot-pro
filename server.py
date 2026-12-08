@@ -164,11 +164,11 @@ class VocabHandler(SimpleHTTPRequestHandler):
                         conn = sqlite3.connect("vocab.db")
                         cursor = conn.cursor()
                         if level == "1":
-                            cursor.execute("SELECT word, definition, roots FROM words WHERE roots != '' AND length(word) BETWEEN 5 AND 8 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY RANDOM() LIMIT 12")
+                            cursor.execute("SELECT word, definition, roots FROM words WHERE roots != '' AND length(word) BETWEEN 5 AND 8 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY RANDOM() LIMIT 8")
                         elif level == "2":
-                            cursor.execute("SELECT word, definition, roots FROM words WHERE roots != '' AND length(word) BETWEEN 9 AND 11 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY RANDOM() LIMIT 12")
+                            cursor.execute("SELECT word, definition, roots FROM words WHERE roots != '' AND length(word) BETWEEN 9 AND 11 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY RANDOM() LIMIT 8")
                         else:
-                            cursor.execute("SELECT word, definition, roots FROM words WHERE roots != '' AND length(word) BETWEEN 12 AND 16 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY RANDOM() LIMIT 12")
+                            cursor.execute("SELECT word, definition, roots FROM words WHERE roots != '' AND length(word) BETWEEN 12 AND 16 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY RANDOM() LIMIT 8")
                         for r in cursor.fetchall():
                             raw_items.append({"word": r[0], "definition": r[1], "roots": r[2]})
                         conn.close()
