@@ -129,6 +129,28 @@ class VocabHandler(SimpleHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps({"words": results}).encode("utf-8"))
+        elif self.path == "/api/suggest":
+            content_length = int(self.headers['Content-Length'])
+            post_data = json.loads(self.rfile.read(content_length))
+            prefix = post_data.get("prefix", "").strip().lower()
+            suggestions = []
+            if len(prefix) >= 2 and os.path.exists("vocab.db"):
+                try:
+                    conn = sqlite3.connect("vocab.db")
+                    cursor = conn.cursor()
+                    cursor.execute(
+                        "SELECT word, definition FROM words WHERE word LIKE ? AND length(word) BETWEEN 3 AND 18 ORDER BY length(word) ASC LIMIT 8",
+                        (f"{prefix}%",)
+                    )
+                    for r in cursor.fetchall():
+                        suggestions.append({"word": r[0], "hint": (r[1] or "")[:55]})
+                    conn.close()
+                except Exception:
+                    pass
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"suggestions": suggestions}).encode("utf-8"))
             
         elif self.path == "/api/tts":
             content_length = int(self.headers['Content-Length'])
