@@ -25,7 +25,9 @@
         .routine-step { background: rgba(255,255,255,0.06); border: 1px solid #334155; padding: 4px 10px; border-radius: 20px; cursor: pointer; color: #e2e8f0; }
         .routine-step.done { border-color: #10b981; color: #34d399; background: rgba(16,185,129,0.12); }
         .tempo-pill { display: flex; align-items: center; gap: 6px; background: #0f172a; border: 1px solid #334155; padding: 3px 10px; border-radius: 20px; color: #38bdf8; font-weight: 600; }
-        main { flex: 1; max-width: 1120px; width: 100%; margin: 12px auto; padding: 0 16px; }
+        .feature-strip { background: #0f172a; border-bottom: 1px solid #1e293b; padding: 6px 12px; display: flex; align-items: center; justify-content: center; gap: 8px; overflow-x: auto; white-space: nowrap; }
+        .feature-strip::-webkit-scrollbar { display: none; }
+         main { flex: 1; max-width: 1120px; width: 100%; margin: 12px auto; padding: 0 16px; }
         .view-section { display: none; }
         .view-section.active { display: block; }
         .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 16px 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 12px; }
@@ -120,7 +122,10 @@
             <span id="globalTempoLabel">0.85x</span>
         </div>
     </div>
-
+    <div class="feature-strip">
+        <button onclick="openModal('rootsModal')" class="step-tab" style="color:#34d399; border-color:rgba(16,185,129,0.45);">📚 400+ A-Z Library</button>
+        <button onclick="openLevelTracks()" class="step-tab" style="color:#fbbf24; border-color:rgba(245,158,11,0.45);">🎯 Level 1-2-3 Tracks</button>
+    </div>
     <main>
         <section id="view-learn" class="view-section active">
             <div class="card">
@@ -316,7 +321,20 @@
             <div id="walkingAudioBody"></div>
         </div>
     </div>
-
+    <div id="levelTracksModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🎯 Curated Level Tracks (3.42 Lakh Database)</h3>
+                <button onclick="closeModal('levelTracksModal')" style="background:none; color:#94a3b8; font-size:18px; border:none; cursor:pointer;">✖</button>
+            </div>
+            <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+                <button id="lvl-tab-1" onclick="loadLevelTrack('1')" class="btn-search" style="flex:1; background:#059669;">🌱 Level 1: Daily</button>
+                <button id="lvl-tab-2" onclick="loadLevelTrack('2')" class="btn-search" style="flex:1; background:#1e293b; border:1px solid #334155;">📘 Level 2: Exams</button>
+                <button id="lvl-tab-3" onclick="loadLevelTrack('3')" class="btn-search" style="flex:1; background:#1e293b; border:1px solid #334155;">🎓 Level 3: GRE</button>
+            </div>
+            <div id="levelTracksBody" class="saved-list" style="max-height:58vh; overflow-y:auto;"></div>
+        </div>
+    </div>
     <script src="roots_data.js"></script>
     <script>
         let savedWords = JSON.parse(localStorage.getItem('wordroot_saved')) || [];
@@ -1129,8 +1147,33 @@
     <script>
         function openStudyGuide() { document.getElementById('studyGuideModal').classList.add('active'); }
         function closeStudyGuide() { document.getElementById('studyGuideModal').classList.remove('active'); }
+        let currentTrackWords = [];
+        function openLevelTracks() { openModal('levelTracksModal'); loadLevelTrack('1'); }
+        async function loadLevelTrack(lvl) {
+            ['1','2','3'].forEach(n => document.getElementById('lvl-tab-' + n).style.background = n === lvl ? (n==='1'?'#059669':n==='2'?'#4f46e5':'#be123c') : '#1e293b');
+            const box = document.getElementById('levelTracksBody');
+            box.innerHTML = '<p style="color:#94a3b8; text-align:center; padding:20px;">⏳ Level ' + lvl + ' के सार्थक शब्द तैयार हो रहे हैं...</p>';
+            try {
+                const res = await fetch('/api/level_tracks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level: lvl }) });
+                const data = await res.json();
+                currentTrackWords = data.words || [];
+                box.innerHTML = (currentTrackWords.length ? '<button class="btn-search" style="width:100%; background:#0284c7; margin-bottom:8px;" onclick="playLevelInWalkingAudio()">🎧 इस पूरे Level को Walking Audio में सुनें</button>' : '') +
+                    currentTrackWords.map(w =>
+                        '<div class="saved-item"><div style="flex:1; cursor:pointer;" onclick="closeModal(\'levelTracksModal\'); quickSearch(\'' + w.word.replace(/'/g, '') + '\');">' +
+                        '<strong style="color:white; font-size:14px; text-transform:capitalize;">' + w.word + (w.pron ? ' <span style="color:#38bdf8; font-weight:normal;">(' + w.pron + ')</span>' : '') + '</strong>' +
+                        '<div style="color:#34d399; font-size:12px; margin-top:2px;">' + (w.hindi || '') + '</div>' +
+                        '<span style="display:block; font-size:11px; color:#94a3b8; margin-top:2px;">🌱 ' + (w.roots || '') + '</span></div>' +
+                        '<button class="mini-spk" onclick="speakPlainText(\'' + w.word.replace(/'/g, '') + '\')">🔊</button></div>'
+                    ).join('');
+            } catch (e) { box.innerHTML = '<p style="color:#fb7185;">डेटा लोड करने में त्रुटि हुई।</p>'; }
+        }
+        function playLevelInWalkingAudio() {
+            closeModal('levelTracksModal');
+            openWalkingAudio();
+            walkQueue = currentTrackWords.map(w => ({ term: w.word, meaning: w.hindi || '', ex: w.roots || '' }));
+            walkIdx = 0; walkRecapList = []; isWalkingActive = true; runWalkingStep();
+        }   
     </script>
-
 
     <script>
         (function wakeUpServerWithProgress() {
