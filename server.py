@@ -151,11 +151,12 @@ class VocabHandler(SimpleHTTPRequestHandler):
             content_length = int(self.headers['Content-Length'])
             post_data = json.loads(self.rfile.read(content_length))
             level = post_data.get("level", "1").strip()
+            refresh = bool(post_data.get("refresh", False))
 
             if not hasattr(self.server, "level_track_cache"):
                 self.server.level_track_cache = {}
 
-            if level in self.server.level_track_cache:
+            if not refresh and level in self.server.level_track_cache:
                 results = self.server.level_track_cache[level]
             else:
                 raw_items = []
@@ -163,12 +164,13 @@ class VocabHandler(SimpleHTTPRequestHandler):
                     try:
                         conn = sqlite3.connect("vocab.db")
                         cursor = conn.cursor()
-                        if level == "1":
-                            cursor.execute("SELECT word, definition, roots FROM words WHERE roots != '' AND length(word) BETWEEN 5 AND 8 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY RANDOM() LIMIT 8")
-                        elif level == "2":
-                            cursor.execute("SELECT word, definition, roots FROM words WHERE roots != '' AND length(word) BETWEEN 9 AND 11 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY RANDOM() LIMIT 8")
-                        else:
-                            cursor.execute("SELECT word, definition, roots FROM words WHERE roots != '' AND length(word) BETWEEN 12 AND 16 AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' ORDER BY RANDOM() LIMIT 8")
+                        len_cond = "BETWEEN 5 AND 8" if level == "1" else "BETWEEN 9 AND 11" if level == "2" else "BETWEEN 12 AND 15"
+                        cursor.execute(
+                            f"SELECT word, definition, roots FROM words WHERE roots != '' AND length(word) {len_cond} "
+                            "AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' "
+                            "AND word NOT LIKE '%ite' AND word NOT LIKE '%one' AND word NOT LIKE '%ate' AND word NOT LIKE '%oid' AND word NOT LIKE '%ium' AND word NOT LIKE '%osis' "
+                            "ORDER BY RANDOM() LIMIT 10"
+                        )
                         for r in cursor.fetchall():
                             raw_items.append({"word": r[0], "definition": r[1], "roots": r[2]})
                         conn.close()
@@ -178,9 +180,10 @@ class VocabHandler(SimpleHTTPRequestHandler):
                 results = []
                 if raw_items and API_KEY:
                     try:
+                        lvl_desc = "everyday useful English words" if level == "1" else "competitive exam (SSC/Banking/IELTS) words" if level == "2" else "high-frequency GRE/academic words"
                         prompt = (
-                            "Convert these English words for Hindi learners. Remove all Greek/Latin non-English script symbols. "
-                            "Provide Hindi pronunciation, simple everyday Hindi meaning, and clean English+Hindi root breakdown. "
+                            f"Select 8 genuine, practical {lvl_desc} from the input (replace any rare scientific/chemical/biological Latin term with a common practical word of the same length). "
+                            "Remove all Greek/Latin script symbols. Provide Hindi pronunciation, simple everyday Hindi meaning, and clean English+Hindi root breakdown. "
                             "Return ONLY valid JSON array without markdown: "
                             "[{\"word\": \"Benevolent\", \"pron\": \"बेनेवोलेंट\", \"hindi\": \"दयालु / परोपकारी\", \"roots\": \"bene [good • अच्छा] + vol [wish • इच्छा]\"}] "
                             "Input: " + json.dumps(raw_items)
@@ -188,14 +191,14 @@ class VocabHandler(SimpleHTTPRequestHandler):
                         host = "https://generativelanguage" + ".googleapis" + ".com"
                         url = host + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + API_KEY
                         req = urllib.request.Request(url, data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8"), headers={"Content-Type": "application/json"})
-                        with urllib.request.urlopen(req, timeout=15) as resp:
+                        with urllib.request.urlopen(req, timeout=25) as resp:
                             ai_res = json.loads(resp.read().decode("utf-8"))
                             txt = ai_res["candidates"][0]["content"]["parts"][0]["text"].replace("```json", "").replace("```", "").strip()
-                            results = json.loads(txt)
+                            results = json.loads(txt)[:8]
                     except Exception:
-                        results = [{"word": i["word"], "pron": "", "hindi": i["definition"], "roots": i["roots"]} for i in raw_items]
+                        results = [{"word": i["word"], "pron": "", "hindi": i["definition"], "roots": i["roots"]} for i in raw_items[:8]]
                 else:
-                    results = [{"word": i["word"], "pron": "", "hindi": i["definition"], "roots": i["roots"]} for i in raw_items]
+                    results = [{"word": i["word"], "pron": "", "hindi": i["definition"], "roots": i["roots"]} for i in raw_items[:8]]
 
                 if results:
                     self.server.level_track_cache[level] = results
@@ -204,97 +207,33 @@ class VocabHandler(SimpleHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps({"words": results}).encode("utf-8"))
-            
-        elif self.path == "/api/suggest":
+
+        elif self.path == "/api/reverse_find":
             content_length = int(self.headers['Content-Length'])
             post_data = json.loads(self.rfile.read(content_length))
-            prefix = post_data.get("prefix", "").strip().lower()
-
-            if not hasattr(self.server, "suggest_cache"):
-                self.server.suggest_cache = {}
-
-            if len(prefix) < 2:
-                suggestions = []
-            elif prefix in self.server.suggest_cache:
-                suggestions = self.server.suggest_cache[prefix]
-            else:
-                raw_rows = []
-                if os.path.exists("vocab.db"):
-                    try:
-                        conn = sqlite3.connect("vocab.db")
-                        cursor = conn.cursor()
-                        cursor.execute(
-                            "SELECT word, roots, definition FROM words WHERE word LIKE ? AND roots != '' AND length(word) BETWEEN 5 AND 15 ORDER BY length(word) ASC LIMIT 7",
-                            (f"{prefix}%",)
-                        )
-                        for r in cursor.fetchall():
-                            raw_rows.append({"word": r[0], "roots": r[1], "def": r[2]})
-                        conn.close()
-                    except Exception:
-                        pass
-
-                suggestions = []
-                if raw_rows and API_KEY:
-                    try:
-                        prompt = (
-                            "For Hindi learners, give simple Hindi pronunciation, 2-3 word everyday Hindi meaning, and clean English root word (no Greek symbols) for each word. "
-                            "Return ONLY valid JSON array without markdown: "
-                            "[{\"word\": \"Contradict\", \"pron\": \"कॉन्ट्रैडिक्ट\", \"hindi\": \"विरोध करना\", \"root\": \"contra + dict\"}] "
-                            "Input: " + json.dumps(raw_rows)
-                        )
-                        host = "https://generativelanguage" + ".googleapis" + ".com"
-                        url = host + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + API_KEY
-                        req = urllib.request.Request(url, data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8"), headers={"Content-Type": "application/json"})
-                        with urllib.request.urlopen(req, timeout=8) as resp:
-                            ai_res = json.loads(resp.read().decode("utf-8"))
-                            txt = ai_res["candidates"][0]["content"]["parts"][0]["text"].replace("```json", "").replace("```", "").strip()
-                            suggestions = json.loads(txt)
-                    except Exception:
-                        suggestions = [{"word": i["word"], "pron": "", "hindi": "", "root": i["word"][:4]} for i in raw_rows]
-                else:
-                    suggestions = [{"word": i["word"], "pron": "", "hindi": "", "root": i["word"][:4]} for i in raw_rows]
-
-                if suggestions:
-                    self.server.suggest_cache[prefix] = suggestions
-
+            idea = post_data.get("idea", "").strip()
+            results = []
+            if idea and API_KEY:
+                try:
+                    prompt = (
+                        f"A Hindi learner wants the exact English vocabulary words for this meaning/idea: '{idea}'. "
+                        "Give 5 best, most practical English words that match this meaning, broken down by their roots (no Greek/Latin symbols). "
+                        "Return ONLY valid JSON array without markdown: "
+                        "[{\"word\": \"Omnipresent\", \"pron\": \"ऑम्निप्रेज़ेंट\", \"hindi\": \"जो हर जगह मौजूद हो (सर्वव्यापी)\", \"roots\": \"omni [all • सब जगह] + present [existing • मौजूद]\"}] "
+                    )
+                    host = "https://generativelanguage" + ".googleapis" + ".com"
+                    url = host + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + API_KEY
+                    req = urllib.request.Request(url, data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8"), headers={"Content-Type": "application/json"})
+                    with urllib.request.urlopen(req, timeout=20) as resp:
+                        ai_res = json.loads(resp.read().decode("utf-8"))
+                        txt = ai_res["candidates"][0]["content"]["parts"][0]["text"].replace("```json", "").replace("```", "").strip()
+                        results = json.loads(txt)
+                except Exception:
+                    pass
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(json.dumps({"suggestions": suggestions}).encode("utf-8"))
-            
-        elif self.path == "/api/tts":
-            content_length = int(self.headers['Content-Length'])
-            post_data = json.loads(self.rfile.read(content_length))
-            text = post_data.get("text", "").strip()
-            if not text and post_data.get("segments"):
-                text = " ".join(s.get("text", "") for s in post_data["segments"]).strip()
-            rate_pct = post_data.get("rate", "-15%")
-            voice = post_data.get("voice", "hi-IN-SwaraNeural")
-
-            import asyncio, edge_tts, io, re
-            clean_txt = re.sub(r'[.,/#!$%\^&\*;:{}=\-_`~()\[\]"“”‘’?।<>]', ' ', text)
-            clean_txt = re.sub(r'\s+', ' ', clean_txt).strip()
-
-            async def gen_audio():
-                comm = edge_tts.Communicate(clean_txt or "hello", voice, rate=rate_pct)
-                buf = io.BytesIO()
-                async for chunk in comm.stream():
-                    if chunk["type"] == "audio":
-                        buf.write(chunk["data"])
-                return buf.getvalue()
-
-            try:
-                audio_bytes = asyncio.run(gen_audio())
-                self.send_response(200)
-                self.send_header("Content-Type", "audio/mpeg")
-                self.send_header("Content-Length", str(len(audio_bytes)))
-                self.end_headers()
-                self.wfile.write(audio_bytes)
-            except Exception as e:
-                self.send_response(500)
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                self.wfile.write(json.dumps({"error": str(e)}).encode("utf-8"))
+            self.wfile.write(json.dumps({"words": results}).encode("utf-8"))
 
 port = int(os.environ.get("PORT", 8000))
 print(f"Server chal raha hai port {port} par...")
