@@ -899,32 +899,58 @@
                 return '<div class="saved-item"><div style="flex:1;"><strong style="color:#34d399;">' + i.root + '</strong><span style="display:block; font-size:12px; color:#cbd5e1;">' + i.meaning + '</span></div><button class="mini-spk" onclick="teachPartAudio(\'' + cleanR.replace(/'/g, '') + '\', \'' + cleanM.replace(/'/g, '') + ' उदाहरण ' + i.ex + '\')">🔊</button><button class="chip" onclick="quickSearch(\'' + i.ex + '\')">Try: ' + i.ex + ' ➔</button></div>';
             }).join('') || '<p style="color:#64748b; text-align:center; padding:15px;">कोई परिणाम नहीं मिला।</p>';
         }
+        let currentFamilyWords = [];
+        function renderFamilyLevel(level) {
+            const listBox = document.getElementById('familyWordsList');
+            if (!listBox) return;
+            document.querySelectorAll('.fam-lvl-btn').forEach(b => b.style.opacity = '0.65');
+            const activeBtn = document.getElementById('fam-btn-' + level);
+            if (activeBtn) activeBtn.style.opacity = '1';
+
+            const filtered = level === 'All' ? currentFamilyWords : currentFamilyWords.filter(w => (w.level || 'Medium').toLowerCase() === level.toLowerCase());
+            listBox.innerHTML = filtered.length
+                ? filtered.map(w => {
+                    const pron = w.word_hi ? ' <span style="color:#38bdf8; font-weight:normal;">(' + w.word_hi + ')</span>' : '';
+                    const mean = w.meaning_hi || w.definition || '';
+                    const lvl = w.level || 'Medium';
+                    const lvlBadge = lvl === 'Easy' ? '<span style="background:rgba(16,185,129,0.18); color:#34d399; padding:1px 7px; border-radius:10px; font-size:10px;">🌱 Easy</span>'
+                        : lvl === 'Advanced' ? '<span style="background:rgba(244,63,94,0.18); color:#fb7185; padding:1px 7px; border-radius:10px; font-size:10px;">🎓 Advanced</span>'
+                        : '<span style="background:rgba(99,102,241,0.18); color:#a5b4fc; padding:1px 7px; border-radius:10px; font-size:10px;">📘 Medium</span>';
+                    return '<div class="saved-item"><div style="flex:1; cursor:pointer;" onclick="quickSearch(\'' + w.word + '\')">' +
+                        '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"><strong style="color:white; font-size:14px; text-transform:capitalize;">' + w.word + pron + '</strong>' + lvlBadge + '</div>' +
+                        (mean ? '<div style="color:#34d399; font-size:12px; margin-top:2px;">' + mean + '</div>' : '') +
+                        '<span style="display:block; font-size:11px; color:#94a3b8; margin-top:3px;">🌱 ' + (w.roots || '') + '</span></div>' +
+                        '<button class="mini-spk" onclick="speakPlainText(\'' + w.word + '\')">🔊</button>' +
+                        '<span style="color:#818cf8; font-size:12px; cursor:pointer;" onclick="quickSearch(\'' + w.word + '\')">देखें ➔</span></div>';
+                }).join('')
+                : '<p style="color:#94a3b8; text-align:center; padding:14px;">इस स्तर में अभी कोई शब्द उपलब्ध नहीं है।</p>';
+        }
 
         async function exploreRoot(rootText) {
             const clean = rootText.replace(/-/g, '').trim();
             document.getElementById('rootFamilyTitle').innerText = '🔗 Root Word Family: "' + clean.toUpperCase() + '"';
-            document.getElementById('rootFamilyBody').innerHTML = '<p style="color:#94a3b8; text-align:center; padding:20px;">⏳ इस जड़ से बने शब्द और सरल हिंदी अर्थ तैयार हो रहे हैं...</p>';
+            document.getElementById('rootFamilyBody').innerHTML = '<p style="color:#94a3b8; text-align:center; padding:20px;">⏳ Easy ➔ Medium ➔ Advanced स्तर तैयार हो रहे हैं...</p>';
             openModal('rootFamilyModal');
             try {
                 const res = await fetch('/api/root_words', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ root: clean }) });
                 const data = await res.json();
-                const words = data.words || [];
-                document.getElementById('rootFamilyBody').innerHTML = words.length
-                    ? '<div class="saved-list">' + words.map(w => {
-                        const pron = w.word_hi ? ' <span style="color:#38bdf8; font-weight:normal;">(' + w.word_hi + ')</span>' : '';
-                        const mean = w.meaning_hi || w.definition || '';
-                        return '<div class="saved-item"><div style="flex:1; cursor:pointer;" onclick="quickSearch(\'' + w.word + '\')"><strong style="color:white; font-size:14px; text-transform:capitalize;">' + w.word + pron + '</strong>' +
-                            (mean ? '<span style="color:#34d399; font-size:12px;"> — ' + mean + '</span>' : '') +
-                            '<span style="display:block; font-size:11px; color:#94a3b8; margin-top:3px;">🌱 ' + (w.roots || '') + '</span></div>' +
-                            '<button class="mini-spk" onclick="speakPlainText(\'' + w.word + '\')">🔊</button>' +
-                            '<span style="color:#818cf8; font-size:12px; cursor:pointer;" onclick="quickSearch(\'' + w.word + '\')">देखें ➔</span></div>';
-                    }).join('') + '</div>'
-                    : '<p style="color:#94a3b8; text-align:center;">इस रूट के लिए कोई स्थानीय शब्द नहीं मिला।</p>';
+                currentFamilyWords = data.words || [];
+                if (!currentFamilyWords.length) {
+                    document.getElementById('rootFamilyBody').innerHTML = '<p style="color:#94a3b8; text-align:center;">इस रूट के लिए कोई स्थानीय शब्द नहीं मिला।</p>';
+                    return;
+                }
+                document.getElementById('rootFamilyBody').innerHTML =
+                    '<div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">' +
+                    '<button id="fam-btn-All" class="step-tab fam-lvl-btn" onclick="renderFamilyLevel(\'All\')" style="opacity:1;">सभी (' + currentFamilyWords.length + ')</button>' +
+                    '<button id="fam-btn-Easy" class="step-tab fam-lvl-btn" onclick="renderFamilyLevel(\'Easy\')" style="color:#34d399; border-color:#10b981; opacity:0.65;">🌱 Easy</button>' +
+                    '<button id="fam-btn-Medium" class="step-tab fam-lvl-btn" onclick="renderFamilyLevel(\'Medium\')" style="color:#a5b4fc; border-color:#6366f1; opacity:0.65;">📘 Medium</button>' +
+                    '<button id="fam-btn-Advanced" class="step-tab fam-lvl-btn" onclick="renderFamilyLevel(\'Advanced\')" style="color:#fb7185; border-color:#f43f5e; opacity:0.65;">🎓 Advanced</button>' +
+                    '</div><div id="familyWordsList" class="saved-list"></div>';
+                renderFamilyLevel('All');
             } catch (e) {
                 document.getElementById('rootFamilyBody').innerHTML = '<p style="color:#fb7185;">डेटा लोड करने में त्रुटि हुई।</p>';
             }
         }
-
         let walkQueue = [], walkIdx = 0, walkRecapList = [];
         function openWalkingAudio() {
             stopAllAudio();
