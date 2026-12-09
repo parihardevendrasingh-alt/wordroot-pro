@@ -348,14 +348,14 @@ class VocabHandler(SimpleHTTPRequestHandler):
                     avoid_str = ", ".join(used_themes[-12:]) if used_themes else "none"
                     seed_instruction = f"User requested focus words/topic: '{user_words}'. Also blend suitable words from these verified dictionary entries: {json.dumps(db_seeds)}." if user_words else f"Pick natural words from these verified dictionary entries (Easy, Medium, Advanced) that fit seamlessly without forcing or breaking the story theme: {json.dumps(db_seeds)}."
                     prompt = (
-                       "Write a short, cohesive, meaningful MORAL story (4 to 6 natural connected scenes depending on the story's organic flow—no fixed word count limit) in BOTH Hindi (Devanagari) and natural English. "
+                        "Write a short, cohesive, meaningful MORAL story (4 to 5 concise connected scenes) in BOTH Hindi (Devanagari) and natural English. "
                         f"Avoid repeating these past themes: [{avoid_str}]. "
                         f"{seed_instruction} "
                         "Rules: "
-                        "1) Do NOT force awkward words; keep the moral story deeply engaging, natural, and complete. "
-                        "2) Naturally include a rich mix of Easy, Medium, and Advanced English words along with practical Synonyms and Antonyms. Wrap key English vocabulary words in **word** inside both 'hi' and 'en' sentences. "
-                        "3) For each scene, pick a visual_type strictly from: 'balance' (justice/good vs evil), 'journey' (path/effort/time), 'wisdom' (lamp/knowledge/truth), 'nature' (growth/patience/harvest), or 'harmony' (kindness/unity). "
-                        "4) In 'extracted', list ALL key English vocabulary words that appeared in the story (no fixed limit—include every good word used) with 'word', 'level' ('Easy'/'Medium'/'Advanced'), 'role' ('Core'/'Synonym'/'Antonym'), 'root' (clean English+Hindi root, no Greek symbols), and 'hindi' meaning. "
+                        "1) Keep each scene crisp (1-2 short sentences) so the story flows naturally without getting cut off. "
+                        "2) Naturally include Easy, Medium, and Advanced English words along with practical Synonyms and Antonyms, wrapped in **word**. "
+                        "3) Pick visual_type strictly from: 'balance', 'journey', 'wisdom', 'nature', or 'harmony'. "
+                        "4) In 'extracted', list the key English vocabulary words used in the story (up to 12 best words) with 'word', 'level' ('Easy'/'Medium'/'Advanced'), 'role' ('Core'/'Synonym'/'Antonym'), 'root' (clean English+Hindi root, no Greek symbols), and 'hindi' meaning. "
                         "Return ONLY valid JSON without markdown: "
                         "{\"theme_id\": \"honesty_merchant\", \"title_hi\": \"सच्चाई की कसौटी\", \"title_en\": \"The Test of Honesty\", "
                         "\"moral_hi\": \"ईमानदारी सबसे स्थायी पूँजी है।\", \"moral_en\": \"Honesty is the most enduring wealth.\", "
@@ -367,7 +367,8 @@ class VocabHandler(SimpleHTTPRequestHandler):
                     host = "https://generativelanguage" + ".googleapis" + ".com"
                     url = host + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + API_KEY
                     req = urllib.request.Request(url, data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8"), headers={"Content-Type": "application/json"})
-                    with urllib.request.urlopen(req, timeout=28) as resp:
+                    with urllib.request.urlopen(req, timeout=35) as resp:
+   
                         ai_res = json.loads(resp.read().decode("utf-8"))
                         txt = ai_res["candidates"][0]["content"]["parts"][0]["text"].replace("```json", "").replace("```", "").strip()
                         story_data = json.loads(txt)
