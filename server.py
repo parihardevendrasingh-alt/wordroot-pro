@@ -235,6 +235,89 @@ class VocabHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(json.dumps({"words": results}).encode("utf-8"))
 
+        elif self.path == "/api/suggest":
+            content_length = int(self.headers['Content-Length'])
+            post_data = json.loads(self.rfile.read(content_length))
+            prefix = post_data.get("prefix", "").strip().lower()
+
+            if not hasattr(self.server, "suggest_cache"):
+                self.server.suggest_cache = {}
+
+            if len(prefix) < 2:
+                suggestions = []
+            elif prefix in self.server.suggest_cache:
+                suggestions = self.server.suggest_cache[prefix]
+            else:
+                raw_rows = []
+                if os.path.exists("vocab.db"):
+                    try:
+                        conn = sqlite3.connect("vocab.db")
+                        cursor = conn.cursor()
+                        cursor.execute(
+                            "SELECT word, roots, definition FROM words WHERE word LIKE ? AND roots != '' AND length(word) BETWEEN 5 AND 15 AND word NOT LIKE '%s' ORDER BY length(word) ASC LIMIT 7",
+                            (f"{prefix}%",)
+                        )
+                        for r in cursor.fetchall():
+                            raw_rows.append({"word": r[0], "roots": r[1], "def": r[2]})
+                        conn.close()
+                    except Exception:
+                        pass
+
+                suggestions = []
+                if raw_rows and API_KEY:
+                    try:
+                        prompt = (
+                            "For Hindi learners, give simple Hindi pronunciation, 2-3 word everyday Hindi meaning, and clean English root word (no Greek symbols) for each word. "
+                            "Return ONLY valid JSON array without markdown: "
+                            "[{\"word\": \"Contradict\", \"pron\": \"कॉन्ट्रैडिक्ट\", \"hindi\": \"विरोध करना\", \"root\": \"contra + dict\"}] "
+                            "Input: " + json.dumps(raw_rows)
+                        )
+                        host = "https://generativelanguage" + ".googleapis" + ".com"
+                        url = host + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + API_KEY
+                        req = urllib.request.Request(url, data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8"), headers={"Content-Type": "application/json"})
+                        with urllib.request.urlopen(req, timeout=8) as resp:
+                            ai_res = json.loads(resp.read().decode("utf-8"))
+                            txt = ai_res["candidates"][0]["content"]["parts"][0]["text"].replace("```json", "").replace("```", "").strip()
+                            suggestions = json.loads(txt)
+                    except Exception:
+                        suggestions = [{"word": i["word"], "pron": "", "hindi": "", "root": i["word"][:4]} for i in raw_items] if False else [{"word": i["word"], "pron": "", "hindi": "", "root": i["word"][:4]} for i in raw_rows]
+                else:
+                    suggestions = [{"word": i["word"], "pron": "", "hindi": "", "root": i["word"][:4]} for i in raw_rows]
+
+                if suggestions:
+                    self.server.suggest_cache[prefix] = suggestions
+
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"suggestions": suggestions}).encode("utf-8"))
+
+        elif self.path == "/api/tts":
+            content_length = int(self.headers['Content-Length'])
+            post_data = json.loads(self.rfile.read(content_length))
+            text = post_data.get("text", "").strip()
+            rate = post_data.get("rate", "-15%")
+            voice = post_data.get("voice", "hi-IN-SwaraNeural")
+            try:
+                import asyncio, edge_tts
+                async def gen_audio():
+                    communicate = edge_tts.Communicate(text, voice, rate=rate)
+                    audio_bytes = b""
+                    async for chunk in communicate.stream():
+                        if chunk["type"] == "audio":
+                            audio_bytes += chunk["data"]
+                    return audio_bytes
+                audio_data = asyncio.run(gen_audio())
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.end_headers()
+                self.wfile.write(audio_data)
+            except Exception as e:
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": str(e)}).encode("utf-8"))
+
 port = int(os.environ.get("PORT", 8000))
 print(f"Server chal raha hai port {port} par...")
 HTTPServer(("0.0.0.0", port), VocabHandler).serve_forever()
