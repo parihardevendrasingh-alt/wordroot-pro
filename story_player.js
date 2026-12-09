@@ -1,4 +1,8 @@
 (function initVisualStoryPlayerModule() {
+    setInterval(function() {
+        const inp = document.getElementById('storyWordsInput');
+        if (inp && inp.value === 'Benevolent, Eloquent, Audible, Chronicle, Philanthropist') inp.value = '';
+    }, 300);
     let storyScenes = [];
     let extractedStoryWords = [];
     let currentStoryMeta = null;
