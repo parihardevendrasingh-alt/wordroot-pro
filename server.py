@@ -318,6 +318,67 @@ class VocabHandler(SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(json.dumps({"error": str(e)}).encode("utf-8"))
 
+        elif self.path == "/api/moral_story":
+            content_length = int(self.headers['Content-Length'])
+            post_data = json.loads(self.rfile.read(content_length))
+            user_words = post_data.get("words", "").strip()
+            used_themes = post_data.get("used_themes", [])
+
+            db_seeds = []
+            if os.path.exists("vocab.db"):
+                try:
+                    conn = sqlite3.connect("vocab.db")
+                    cursor = conn.cursor()
+                    for len_cond in ["BETWEEN 5 AND 7", "BETWEEN 8 AND 10", "BETWEEN 11 AND 14"]:
+                        cursor.execute(
+                            f"SELECT word, roots, definition FROM words WHERE roots != '' AND length(word) {len_cond} "
+                            "AND word NOT LIKE '%ed' AND word NOT LIKE '%ing' AND word NOT LIKE '%s' "
+                            "AND word NOT LIKE '%ite' AND word NOT LIKE '%one' AND word NOT LIKE '%ate' AND word NOT LIKE '%oid' AND word NOT LIKE '%ium' AND word NOT LIKE '%osis' "
+                            "ORDER BY RANDOM() LIMIT 3"
+                        )
+                        for r in cursor.fetchall():
+                            db_seeds.append({"word": r[0], "roots": r[1], "def": r[2]})
+                    conn.close()
+                except Exception:
+                    pass
+
+            story_data = {"title_hi": "", "title_en": "", "theme_id": "", "moral_hi": "", "moral_en": "", "scenes": [], "extracted": []}
+            if API_KEY:
+                try:
+                    avoid_str = ", ".join(used_themes[-12:]) if used_themes else "none"
+                    seed_instruction = f"User requested focus words/topic: '{user_words}'. Also blend suitable words from these verified dictionary entries: {json.dumps(db_seeds)}." if user_words else f"Pick natural words from these verified dictionary entries (Easy, Medium, Advanced) that fit seamlessly without forcing or breaking the story theme: {json.dumps(db_seeds)}."
+                    prompt = (
+                        "Write a short, cohesive, meaningful MORAL story (4 connected scenes: beginning, turning point, wise action, moral conclusion) in BOTH Hindi (Devanagari) and natural English. "
+                        f"Avoid repeating these past themes: [{avoid_str}]. "
+                        f"{seed_instruction} "
+                        "Rules: "
+                        "1) Do NOT force awkward words; keep the moral story deeply engaging, natural, and complete. "
+                        "2) Naturally include a rich mix of Easy, Medium, and Advanced English words along with practical Synonyms and Antonyms. Wrap key English vocabulary words in **word** inside both 'hi' and 'en' sentences. "
+                        "3) For each scene, pick a visual_type strictly from: 'balance' (justice/good vs evil), 'journey' (path/effort/time), 'wisdom' (lamp/knowledge/truth), 'nature' (growth/patience/harvest), or 'harmony' (kindness/unity). "
+                        "4) In 'extracted', list ALL key English vocabulary words that appeared in the story (no fixed limit—include every good word used) with 'word', 'level' ('Easy'/'Medium'/'Advanced'), 'role' ('Core'/'Synonym'/'Antonym'), 'root' (clean English+Hindi root, no Greek symbols), and 'hindi' meaning. "
+                        "Return ONLY valid JSON without markdown: "
+                        "{\"theme_id\": \"honesty_merchant\", \"title_hi\": \"सच्चाई की कसौटी\", \"title_en\": \"The Test of Honesty\", "
+                        "\"moral_hi\": \"ईमानदारी सबसे स्थायी पूँजी है।\", \"moral_en\": \"Honesty is the most enduring wealth.\", "
+                        "\"scenes\": [{\"visual_type\": \"balance\", \"root_note\": \"Bene (अच्छा) + Vol (इच्छा)\", "
+                        "\"hi\": \"एक **benevolent** व्यापारी हमेशा निष्पक्ष व्यवहार करता था।\", "
+                        "\"en\": \"A **benevolent** merchant always acted with **impartial** fairness.\"}], "
+                        "\"extracted\": [{\"word\": \"Benevolent\", \"level\": \"Medium\", \"role\": \"Core\", \"root\": \"Bene [अच्छा] + Vol [इच्छा]\", \"hindi\": \"दयालु / परोपकारी\"}]}"
+                    )
+                    host = "https://generativelanguage" + ".googleapis" + ".com"
+                    url = host + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + API_KEY
+                    req = urllib.request.Request(url, data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8"), headers={"Content-Type": "application/json"})
+                    with urllib.request.urlopen(req, timeout=28) as resp:
+                        ai_res = json.loads(resp.read().decode("utf-8"))
+                        txt = ai_res["candidates"][0]["content"]["parts"][0]["text"].replace("```json", "").replace("```", "").strip()
+                        story_data = json.loads(txt)
+                except Exception as e:
+                    story_data["error"] = str(e)
+
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(story_data).encode("utf-8"))
+
 port = int(os.environ.get("PORT", 8000))
 print(f"Server chal raha hai port {port} par...")
 HTTPServer(("0.0.0.0", port), VocabHandler).serve_forever()
