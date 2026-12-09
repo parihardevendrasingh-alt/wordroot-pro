@@ -125,6 +125,7 @@
     <div class="feature-strip">
         <button onclick="openModal('rootsModal')" class="step-tab" style="color:#34d399; border-color:rgba(16,185,129,0.45);">📚 400+ A-Z Library</button>
         <button onclick="openLevelTracks()" class="step-tab" style="color:#fbbf24; border-color:rgba(245,158,11,0.45);">🎯 Level 1-2-3 Tracks</button>
+        <button onclick="openModal('reverseFinderModal')" class="step-tab" style="color:#38bdf8; border-color:rgba(56,189,248,0.45);">💡 Reverse Finder</button>
     </div>
     <main>
         <section id="view-learn" class="view-section active">
@@ -138,7 +139,6 @@
                         <button onclick="stopAllAudio()" class="btn-del" title="आवाज़ तुरंत रोकें">⏹️ Stop</button>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button onclick="openModal('rootsModal')" class="step-tab" style="color:#34d399; border-color:#10b981;">📚 400+ A-Z Library</button>
                         <button onclick="saveCurrentWord()" class="btn-bookmark">🔖 Save Word</button>
                     </div>
                 </div>
@@ -333,6 +333,20 @@
                 <button id="lvl-tab-3" onclick="loadLevelTrack('3')" class="btn-search" style="flex:1; background:#1e293b; border:1px solid #334155;">🎓 Level 3: GRE</button>
             </div>
             <div id="levelTracksBody" class="saved-list" style="max-height:58vh; overflow-y:auto;"></div>
+        </div>
+    </div>
+    <div id="reverseFinderModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>💡 Reverse Idea Finder (हिंदी भाव से अंग्रेजी शब्द)</h3>
+                <button onclick="closeModal('reverseFinderModal')" style="background:none; color:#94a3b8; font-size:18px; border:none; cursor:pointer;">✖</button>
+            </div>
+            <p style="font-size:12px; color:#94a3b8; margin-bottom:8px;">अपने मन का हिंदी अर्थ या वाक्य लिखें (जैसे: <em>"जो बहुत कम बोलता हो"</em> या <em>"सब कुछ जानने वाला"</em>):</p>
+            <div style="display:flex; gap:6px; margin-bottom:10px;">
+                <input type="text" id="reverseIdeaInput" placeholder="हिंदी अर्थ या भाव लिखें..." onkeypress="if(event.key==='Enter') runReverseFind()" style="flex:1; background:#0f172a; border:1px solid #334155; color:white; padding:9px 12px; border-radius:8px; font-size:13px;">
+                <button id="reverseFindBtn" onclick="runReverseFind()" class="btn-search" style="background:#0284c7;">🔍 शब्द खोजें</button>
+            </div>
+            <div id="reverseResultsBody" class="saved-list" style="max-height:55vh; overflow-y:auto;"></div>
         </div>
     </div>
     <script src="roots_data.js"></script>
@@ -1149,15 +1163,15 @@
         function closeStudyGuide() { document.getElementById('studyGuideModal').classList.remove('active'); }
         let currentTrackWords = [];
         function openLevelTracks() { openModal('levelTracksModal'); loadLevelTrack('1'); }
-        async function loadLevelTrack(lvl) {
+        async function loadLevelTrack(lvl, refresh = false) {
             ['1','2','3'].forEach(n => document.getElementById('lvl-tab-' + n).style.background = n === lvl ? (n==='1'?'#059669':n==='2'?'#4f46e5':'#be123c') : '#1e293b');
             const box = document.getElementById('levelTracksBody');
             box.innerHTML = '<p style="color:#94a3b8; text-align:center; padding:20px;">⏳ Level ' + lvl + ' के सार्थक शब्द तैयार हो रहे हैं...</p>';
             try {
-                const res = await fetch('/api/level_tracks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level: lvl }) });
+                const res = await fetch('/api/level_tracks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level: lvl, refresh: refresh }) });
                 const data = await res.json();
                 currentTrackWords = data.words || [];
-                box.innerHTML = (currentTrackWords.length ? '<button class="btn-search" style="width:100%; background:#0284c7; margin-bottom:8px;" onclick="playLevelInWalkingAudio()">🎧 इस पूरे Level को Walking Audio में सुनें</button>' : '') +
+                box.innerHTML = (currentTrackWords.length ? '<div style="display:flex; gap:6px; margin-bottom:8px;"><button class="btn-search" style="flex:2; background:#0284c7;" onclick="playLevelInWalkingAudio()">🎧 Walking Audio में सुनें</button><button class="step-tab" style="flex:1;" onclick="loadLevelTrack(\'' + lvl + '\', true)">🔄 नए 8 शब्द</button></div>' : '') +
                     currentTrackWords.map(w =>
                         '<div class="saved-item"><div style="flex:1; cursor:pointer;" onclick="closeModal(\'levelTracksModal\'); quickSearch(\'' + w.word.replace(/'/g, '') + '\');">' +
                         '<strong style="color:white; font-size:14px; text-transform:capitalize;">' + w.word + (w.pron ? ' <span style="color:#38bdf8; font-weight:normal;">(' + w.pron + ')</span>' : '') + '</strong>' +
@@ -1172,6 +1186,27 @@
             openWalkingAudio();
             walkQueue = currentTrackWords.map(w => ({ term: w.word, meaning: w.hindi || '', ex: w.roots || '' }));
             walkIdx = 0; walkRecapList = []; isWalkingActive = true; runWalkingStep();
+        }
+        async function runReverseFind() {
+            const idea = document.getElementById('reverseIdeaInput').value.trim();
+            if (!idea) return;
+            const btn = document.getElementById('reverseFindBtn');
+            const box = document.getElementById('reverseResultsBody');
+            btn.disabled = true;
+            box.innerHTML = '<p style="color:#38bdf8; text-align:center; padding:20px;">⏳ इस भाव के लिए सटीक Root-आधारित अंग्रेजी शब्द खोजे जा रहे हैं...</p>';
+            try {
+                const res = await fetch('/api/reverse_find', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idea: idea }) });
+                const data = await res.json();
+                const words = data.words || [];
+                box.innerHTML = words.length ? words.map(w =>
+                    '<div class="saved-item"><div style="flex:1; cursor:pointer;" onclick="closeModal(\'reverseFinderModal\'); quickSearch(\'' + w.word.replace(/'/g, '') + '\');">' +
+                    '<strong style="color:white; font-size:14px; text-transform:capitalize;">' + w.word + (w.pron ? ' <span style="color:#38bdf8; font-weight:normal;">(' + w.pron + ')</span>' : '') + '</strong>' +
+                    '<div style="color:#34d399; font-size:12px; margin-top:2px;">' + (w.hindi || '') + '</div>' +
+                    '<span style="display:block; font-size:11px; color:#94a3b8; margin-top:2px;">🌱 ' + (w.roots || '') + '</span></div>' +
+                    '<button class="mini-spk" onclick="speakPlainText(\'' + w.word.replace(/'/g, '') + '\')">🔊</button></div>'
+                ).join('') : '<p style="color:#94a3b8; text-align:center;">कोई सटीक शब्द नहीं मिला, कृपया सरल शब्दों में लिखें।</p>';
+            } catch (e) { box.innerHTML = '<p style="color:#fb7185;">त्रुटि हुई, पुनः प्रयास करें।</p>'; }
+            finally { btn.disabled = false; }
         }   
     </script>
 
