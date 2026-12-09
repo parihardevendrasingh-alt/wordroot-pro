@@ -222,16 +222,7 @@
         }
         playSceneStep();
     };
-
-    window.showStoryWordInfo = function(word) {
-        if (typeof speakPlainText === 'function') speakPlainText(word);
-        const tip = document.getElementById('storyWordTooltip');
-        if (!tip) return;
-        const g = window.storyGlossary || {};
-        const key = Object.keys(g).find(k => k.toLowerCase() === word.toLowerCase());
-        const info = key ? g[key] : null;
-        tip.style.display = 'block';
-        tip.innerHTML = info
+    
     window.renderStoryScene = function(idx) {
         if (!storyScenes.length) return;
         const s = storyScenes[idx] || storyScenes[0];
