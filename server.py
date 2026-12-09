@@ -348,7 +348,7 @@ class VocabHandler(SimpleHTTPRequestHandler):
                     avoid_str = ", ".join(used_themes[-12:]) if used_themes else "none"
                     seed_instruction = f"User requested focus words/topic: '{user_words}'. Also blend suitable words from these verified dictionary entries: {json.dumps(db_seeds)}." if user_words else f"Pick natural words from these verified dictionary entries (Easy, Medium, Advanced) that fit seamlessly without forcing or breaking the story theme: {json.dumps(db_seeds)}."
                     prompt = (
-                        "Write a short, cohesive, meaningful MORAL story (4 connected scenes: beginning, turning point, wise action, moral conclusion) in BOTH Hindi (Devanagari) and natural English. "
+                       "Write a short, cohesive, meaningful MORAL story (4 to 6 natural connected scenes depending on the story's organic flow—no fixed word count limit) in BOTH Hindi (Devanagari) and natural English. "
                         f"Avoid repeating these past themes: [{avoid_str}]. "
                         f"{seed_instruction} "
                         "Rules: "
