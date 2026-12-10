@@ -259,8 +259,8 @@
 
     window.speakSmartQuizPrompt = function() {
         if (!currentQ) return;
-        const txt = (currentQ.detail && currentQ.detail.title) ? currentQ.detail.title : currentQ.question;
-        if (typeof speakPlainText === 'function') speakPlainText(txt);
+        const cleanQ = String(currentQ.question || '').replace(/[\/|=—–\-]/g, ' ').replace(/\s+/g, ' ').trim();
+        playTeacherClips([{ text: cleanQ, pause: 0 }]);
     };
 
     window.speakSmartQuizExplanation = function() {
