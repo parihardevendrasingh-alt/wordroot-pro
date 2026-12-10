@@ -257,15 +257,42 @@
         } else if (mode === 'saved') {
             const sw = (typeof savedWords !== 'undefined') ? savedWords : [];
             deckCards = sw.map(function(s) {
-                return {
+                const fd = s.fullData || {};
+                const pronVal = fd.hindi_pron || HINDI_PRON_MAP[(s.word || '').toLowerCase()] || '';
+                const cardObj = {
                     front: s.word,
                     level: 'Saved',
-                    pron: HINDI_PRON_MAP[(s.word || '').toLowerCase()] || '',
-                    hindi: s.hindi,
-                    example: s.personalSentence || ''
+                    pron: pronVal,
+                    hindi: s.hindi || fd.hindi || '',
+                    englishDef: fd.definition || '',
+                    root: fd.roots || '',
+                    syn: Array.isArray(fd.synonyms) ? (fd.synonyms[0] || '') : (fd.synonyms || ''),
+                    ant: Array.isArray(fd.antonyms) ? (fd.antonyms[0] || '') : (fd.antonyms || ''),
+                    example: s.personalSentence || (Array.isArray(fd.examples) ? (fd.examples[0] || '') : '')
                 };
+                if (!pronVal && s.word) {
+                    fetch('/api/search', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ word: s.word })
+                    }).then(function(r) { return r.json(); }).then(function(resData) {
+                        const txt = resData && resData.candidates && resData.candidates[0] && resData.candidates[0].content && resData.candidates[0].content.parts[0].text;
+                        if (!txt) return;
+                        const parsed = JSON.parse(txt.replace(/```json/gi, '').replace(/```/g, '').trim());
+                        if (parsed && parsed.hindi_pron) {
+                            cardObj.pron = parsed.hindi_pron;
+                            cardObj.hindi = cardObj.hindi || parsed.hindi || '';
+                            cardObj.root = cardObj.root || parsed.roots || '';
+                            s.fullData = parsed;
+                            localStorage.setItem('wordroot_saved', JSON.stringify(savedWords));
+                            if (currentDeckMode === 'saved') renderCurrentSmartCard();
+                        }
+                    }).catch(function() {});
+                }
+                return cardObj;
             });
         }
+
         renderCurrentSmartCard();
     };
 
