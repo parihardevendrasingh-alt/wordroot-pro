@@ -1,61 +1,59 @@
-(function initVisualStoryPlayerModule() {
+(function initMoralVisualStoryModule() {
+    let storyScenes = [];
+    let extractedWords = [];
+    let currentMeta = null;
+
     setInterval(function() {
         const inp = document.getElementById('storyWordsInput');
-        if (inp && inp.value === 'Benevolent, Eloquent, Audible, Chronicle, Philanthropist') inp.value = '';
+        if (inp && inp.value.indexOf('Benevolent, Eloquent') === 0) inp.value = '';
     }, 300);
-    let storyScenes = [];
-    let extractedStoryWords = [];
-    let currentStoryMeta = null;
 
-    function getAnimatedSceneSVG(type) {
-        if (type === 'balance') {
-            return '<svg viewBox="0 0 220 90" width="100%" height="90">' +
-                '<line x1="110" y1="14" x2="110" y2="78" stroke="#818cf8" stroke-width="3"/>' +
-                '<polygon points="90,78 130,78 110,66" fill="#6366f1"/>' +
-                '<g><animateTransform attributeName="transform" type="rotate" values="-6 110 24; 6 110 24; -6 110 24" dur="3.5s" repeatCount="indefinite"/>' +
-                '<line x1="45" y1="24" x2="175" y2="24" stroke="#38bdf8" stroke-width="3"/>' +
-                '<circle cx="45" cy="44" r="14" fill="rgba(52,211,153,0.25)" stroke="#34d399" stroke-width="2"/>' +
-                '<text x="45" y="48" text-anchor="middle" fill="#34d399" font-size="11" font-weight="bold">सत्य</text>' +
-                '<circle cx="175" cy="44" r="14" fill="rgba(251,113,133,0.25)" stroke="#fb7185" stroke-width="2"/>' +
-                '<text x="175" y="48" text-anchor="middle" fill="#fb7185" font-size="11" font-weight="bold">असत्य</text></g></svg>';
+    function safeJSON(raw) {
+        const txt = (raw || '').split('```json').join('').split('```').join('').trim();
+        try { return JSON.parse(txt); } catch (e) {
+            const a = txt.indexOf('{'), b = txt.lastIndexOf('}');
+            if (a !== -1 && b !== -1) return JSON.parse(txt.slice(a, b + 1));
+            throw e;
         }
-        if (type === 'wisdom') {
-            return '<svg viewBox="0 0 220 90" width="100%" height="90">' +
-                '<circle cx="110" cy="38" r="24" fill="rgba(251,191,36,0.18)"><animate attributeName="r" values="20;30;20" dur="2.8s" repeatCount="indefinite"/></circle>' +
-                '<path d="M98,42 Q110,16 122,42 Z" fill="#fbbf24"><animate attributeName="opacity" values="0.75;1;0.75" dur="1.6s" repeatCount="indefinite"/></path>' +
-                '<rect x="92" y="46" width="36" height="12" rx="4" fill="#d97706"/>' +
-                '<line x1="65" y1="70" x2="155" y2="70" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 4"/></svg>';
-        }
-        if (type === 'nature') {
-            return '<svg viewBox="0 0 220 90" width="100%" height="90">' +
-                '<line x1="30" y1="74" x2="190" y2="74" stroke="#34d399" stroke-width="2"/>' +
-                '<line x1="110" y1="74" x2="110" y2="34" stroke="#10b981" stroke-width="3"/>' +
-                '<ellipse cx="94" cy="48" rx="14" ry="7" fill="#34d399" transform="rotate(-25 94 48)"><animateTransform attributeName="transform" type="rotate" values="-28 110 48; -20 110 48; -28 110 48" dur="3s" repeatCount="indefinite"/></ellipse>' +
-                '<ellipse cx="126" cy="40" rx="14" ry="7" fill="#6ee7b7" transform="rotate(25 126 40)"><animateTransform attributeName="transform" type="rotate" values="28 110 40; 20 110 40; 28 110 40" dur="3s" repeatCount="indefinite"/></ellipse>' +
-                '<circle cx="172" cy="22" r="10" fill="#fbbf24"><animate attributeName="r" values="9;12;9" dur="3s" repeatCount="indefinite"/></circle></svg>';
-        }
-        return '<svg viewBox="0 0 220 90" width="100%" height="90">' +
-            '<path d="M25,65 Q110,20 195,65" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 4"/>' +
-            '<circle cx="40" cy="58" r="7" fill="#34d399"><animate attributeName="cx" values="40;180;40" dur="7s" repeatCount="indefinite"/><animate attributeName="cy" values="58;42;58" dur="7s" repeatCount="indefinite"/></circle>' +
-            '<polygon points="180,46 180,66 196,56" fill="#a5b4fc"/></svg>';
     }
 
-    function mountStoryVisualStage() {
-        const storySection = document.getElementById('view-story');
-        if (!storySection) return;
-        const card = storySection.querySelector('.card');
+    function esc(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function formatHighlights(text) {
+        const rx = new RegExp('\\*\\*(.*?)\\*\\*', 'g');
+        return String(text || '').replace(rx, function(_, w) {
+            const clean = w.trim();
+            return '<span class="highlight-word" data-word="' + esc(clean) + '" onclick="showStoryWordInfo(this.getAttribute(\'data-word\'))">' + esc(clean) + '</span>';
+        });
+    }
+
+    function getFallbackSVG(idx) {
+        const colors = ['#38bdf8', '#34d399', '#fbbf24', '#c084fc'];
+        const c = colors[idx % colors.length];
+        return '<svg viewBox="0 0 340 90" width="100%" height="90">' +
+            '<circle cx="170" cy="45" r="26" fill="none" stroke="' + c + '" stroke-width="3">' +
+            '<animate attributeName="r" values="20;30;20" dur="3s" repeatCount="indefinite"/></circle>' +
+            '<circle cx="170" cy="45" r="9" fill="' + c + '"/>' +
+            '<text x="170" y="84" text-anchor="middle" fill="#94a3b8" font-size="11">Scene ' + (idx + 1) + '</text></svg>';
+    }
+    function mountStage() {
+        const sec = document.getElementById('view-story');
+        if (!sec) return;
+        const card = sec.querySelector('.card');
         if (!card) return;
 
         card.innerHTML =
             '<div class="word-top">' +
                 '<div>' +
                     '<h3 style="color:#c084fc;">2. 📖 Bilingual Moral Visual Story & Dictionary Engine</h3>' +
-                    '<p style="font-size:12px; color:#94a3b8; margin-top:2px;">3.42 लाख डिक्शनरी के तीनों स्तरों (Easy • Medium • Advanced) के शब्दों से बनी सार्थक नैतिक कहानी—हिंदी और अंग्रेजी दोनों में।</p>' +
+                    '<p style="font-size:12px; color:#94a3b8; margin-top:2px;">स्वतंत्र नैतिक लघुकथा (हिंदी + अंग्रेजी)—कहानी के अनुरूप विज़ुअल दृश्य और तीनों स्तरों के शब्द।</p>' +
                 '</div>' +
                 '<button onclick="switchView(\'cards\')" class="step-tab" style="color:#34d399; border-color:#10b981;">3. Smart Cards ➔</button>' +
             '</div>' +
             '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
-                '<input type="text" id="storyWordsInput" placeholder="वैकल्पिक: कोई विषय या शब्द लिखें, या खाली छोड़कर नई नैतिक कहानी चलाएं..." style="flex:1; min-width:220px; background:#0f172a; border:1px solid #334155; color:white; padding:10px 12px; border-radius:8px; font-size:13px;">' +
+                '<input type="text" id="storyWordsInput" placeholder="वैकल्पिक: कोई विषय लिखें, या खाली छोड़कर नई नैतिक कहानी चलाएं..." style="flex:1; min-width:220px; background:#0f172a; border:1px solid #334155; color:white; padding:10px 12px; border-radius:8px; font-size:13px;">' +
                 '<button id="weaveBtn" onclick="generateInteractiveStory()" class="btn-search" style="background:#9333ea;">🎬 नई नैतिक कहानी बनाएं</button>' +
             '</div>' +
             '<div id="visualStoryStage" style="display:none; background:linear-gradient(135deg,#1e1b4b,#0f172a); border:2px solid #6366f1; border-radius:14px; padding:16px;">' +
@@ -63,7 +61,7 @@
                     '<span id="storyTitleHeader" style="color:#fde047; font-weight:bold; font-size:14px;"></span>' +
                     '<span id="sceneBadge" style="background:rgba(99,102,241,0.25); color:#a5b4fc; border:1px solid #6366f1; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:bold;">🎬 Scene 1 / 4</span>' +
                 '</div>' +
-                '<div id="sceneAnimatedCanvas" style="background:rgba(15,23,42,0.75); border:1px solid #334155; border-radius:10px; padding:6px; margin-bottom:10px;"></div>' +
+                '<div id="sceneAnimatedCanvas" style="background:rgba(15,23,42,0.85); border:1px solid #334155; border-radius:10px; padding:6px; margin-bottom:10px;"></div>' +
                 '<div id="sceneSubtitleHi" style="font-size:15px; line-height:1.75; color:#ffffff; font-weight:500;"></div>' +
                 '<div id="sceneSubtitleEn" style="font-size:13.5px; line-height:1.65; color:#93c5fd; margin-top:4px; font-style:italic;"></div>' +
                 '<div id="sceneRootHint" style="font-size:12px; color:#34d399; margin-top:6px;"></div>' +
@@ -81,7 +79,7 @@
             '<div id="storyExtractedPanel" style="display:none; background:#0f172a; border:1px solid #334155; border-radius:12px; padding:14px;">' +
                 '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">' +
                     '<strong style="color:#34d399; font-size:13.5px;">🎯 इस विज़ुअल पाठ से निकले शब्द (Extract & Master)</strong>' +
-                    '<button onclick="saveAllExtractedWords()" class="step-tab saved-badge">★ सभी शब्द Save करें</button>' +
+                    '<button onclick="saveAllExtractedWords(this)" class="step-tab saved-badge">★ सभी शब्द Save करें</button>' +
                 '</div>' +
                 '<div id="storyExtractedList" class="saved-list"></div>' +
             '</div>';
@@ -89,65 +87,58 @@
     window.renderStoryScene = function(idx) {
         if (!storyScenes.length) return;
         const s = storyScenes[idx] || storyScenes[0];
-        const stage = document.getElementById('visualStoryStage');
-        if (stage) stage.style.display = 'block';
-        if (currentStoryMeta) {
-            document.getElementById('storyTitleHeader').innerText = '📜 ' + currentStoryMeta.title_hi + ' (' + currentStoryMeta.title_en + ')';
+        document.getElementById('visualStoryStage').style.display = 'block';
+        if (currentMeta) {
+            document.getElementById('storyTitleHeader').innerText = '📜 ' + (currentMeta.title_hi || '') + ' (' + (currentMeta.title_en || '') + ')';
         }
         document.getElementById('sceneBadge').innerText = '🎬 Scene ' + (idx + 1) + ' / ' + storyScenes.length;
-        document.getElementById('sceneAnimatedCanvas').innerHTML = getAnimatedSceneSVG(s.visual_type || 'journey');
-        document.getElementById('sceneSubtitleHi').innerHTML = (s.hi || '').replace(/\*\*(.*?)\*\*/g, function(_, w) {
-            const cleanW = w.trim();
-            return '<span class="highlight-word" onclick="showStoryWordInfo(\'' + cleanW.replace(/'/g, '') + '\')">' + cleanW + '</span>';
-        });
-        document.getElementById('sceneSubtitleEn').innerHTML = (s.en || '').replace(/\*\*(.*?)\*\*/g, function(_, w) {
-            const cleanW = w.trim();
-            return '<span class="highlight-word" onclick="showStoryWordInfo(\'' + cleanW.replace(/'/g, '') + '\')">' + cleanW + '</span>';
-        });
-        document.getElementById('sceneRootHint').innerText = '🌱 ' + (s.root_note || '');
-        document.getElementById('sceneProgressDots').innerHTML = storyScenes.map((_, i) =>
-            '<div onclick="renderStoryScene(' + i + ')" style="flex:1; height:6px; border-radius:4px; cursor:pointer; background:' + (i === idx ? '#38bdf8' : '#334155') + ';"></div>'
-        ).join('');
+        document.getElementById('sceneAnimatedCanvas').innerHTML = (s.svg && s.svg.indexOf('<svg') !== -1) ? s.svg : getFallbackSVG(idx);
+        document.getElementById('sceneSubtitleHi').innerHTML = formatHighlights(s.hi);
+        document.getElementById('sceneSubtitleEn').innerHTML = formatHighlights(s.en);
+        document.getElementById('sceneRootHint').innerText = s.root_note ? ('🌱 ' + s.root_note) : '';
+        document.getElementById('sceneProgressDots').innerHTML = storyScenes.map(function(_, i) {
+            return '<div onclick="renderStoryScene(' + i + ')" style="flex:1; height:6px; border-radius:4px; cursor:pointer; background:' + (i === idx ? '#38bdf8' : '#334155') + ';"></div>';
+        }).join('');
     };
 
-    function renderExtractedStoryPanel() {
+    function renderExtractedPanel() {
         const panel = document.getElementById('storyExtractedPanel');
         const list = document.getElementById('storyExtractedList');
-        if (!extractedStoryWords.length) { panel.style.display = 'none'; return; }
+        if (!extractedWords.length) { panel.style.display = 'none'; return; }
         panel.style.display = 'block';
-        list.innerHTML = extractedStoryWords.map(item => {
-            const badgeColor = item.role === 'Synonym' ? '#34d399' : item.role === 'Antonym' ? '#fb7185' : '#a5b4fc';
-            const badgeLabel = item.role === 'Synonym' ? '🟢 Synonym' : item.role === 'Antonym' ? '🔴 Antonym' : '🎯 Core';
-            const lvlBadge = item.level ? '<span style="font-size:10px; color:#fbbf24; background:rgba(245,158,11,0.15); padding:1px 6px; border-radius:8px;">' + item.level + '</span>' : '';
-            const safeW = (item.word || '').replace(/'/g, '');
-            return '<div class="saved-item"><div style="flex:1; cursor:pointer;" onclick="quickSearch(\'' + safeW + '\')">' +
-                '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"><strong style="color:white; font-size:14px; text-transform:capitalize;">' + item.word + '</strong>' +
-                lvlBadge + '<span style="font-size:10px; color:' + badgeColor + '; border:1px solid ' + badgeColor + '; padding:1px 6px; border-radius:10px;">' + badgeLabel + '</span></div>' +
-                '<div style="color:#34d399; font-size:12px; margin-top:2px;">' + (item.hindi || '') + '</div>' +
-                '<span style="display:block; font-size:11px; color:#94a3b8; margin-top:2px;">🌱 ' + (item.root || '') + '</span></div>' +
-                '<button class="mini-spk" onclick="speakPlainText(\'' + safeW + '\')">🔊</button>' +
-                '<button class="chip" onclick="quickSearch(\'' + safeW + '\')">Roots देखें ➔</button></div>';
+        list.innerHTML = extractedWords.map(function(item) {
+            const bColor = item.role === 'Synonym' ? '#34d399' : item.role === 'Antonym' ? '#fb7185' : '#a5b4fc';
+            const bLabel = item.role === 'Synonym' ? '🟢 Synonym' : item.role === 'Antonym' ? '🔴 Antonym' : '🎯 Core';
+            const lvl = item.level ? '<span style="font-size:10px; color:#fbbf24; background:rgba(245,158,11,0.15); padding:1px 6px; border-radius:8px;">' + esc(item.level) + '</span>' : '';
+            const wAttr = esc(item.word || '');
+            return '<div class="saved-item"><div style="flex:1; cursor:pointer;" data-word="' + wAttr + '" onclick="quickSearch(this.getAttribute(\'data-word\'))">' +
+                '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"><strong style="color:white; font-size:14px; text-transform:capitalize;">' + esc(item.word) + '</strong>' +
+                lvl + '<span style="font-size:10px; color:' + bColor + '; border:1px solid ' + bColor + '; padding:1px 6px; border-radius:10px;">' + bLabel + '</span></div>' +
+                '<div style="color:#34d399; font-size:12px; margin-top:2px;">' + esc(item.hindi) + '</div>' +
+                '<span style="display:block; font-size:11px; color:#94a3b8; margin-top:2px;">🌱 ' + esc(item.root) + '</span></div>' +
+                '<button class="mini-spk" data-word="' + wAttr + '" onclick="speakPlainText(this.getAttribute(\'data-word\'))">🔊</button>' +
+                '<button class="chip" data-word="' + wAttr + '" onclick="quickSearch(this.getAttribute(\'data-word\'))">Roots देखें ➔</button></div>';
         }).join('');
     }
 
-    window.saveAllExtractedWords = function() {
+    window.saveAllExtractedWords = function(btn) {
         if (typeof savedWords === 'undefined') return;
-        extractedStoryWords.forEach(item => {
-            if (item.word && !savedWords.some(s => s.word.toLowerCase() === item.word.toLowerCase())) {
+        extractedWords.forEach(function(item) {
+            if (item.word && !savedWords.some(function(s) { return s.word.toLowerCase() === item.word.toLowerCase(); })) {
                 savedWords.push({ word: item.word, hindi: item.hindi || '', personalSentence: '', fullData: null });
             }
         });
         localStorage.setItem('wordroot_saved', JSON.stringify(savedWords));
         if (typeof updateSavedUI === 'function') updateSavedUI();
-        const btn = event.target;
-        btn.innerText = '✅ सभी शब्द Saved में जुड़ गए!';
-        setTimeout(() => { btn.innerText = '★ सभी शब्द Save करें'; }, 1800);
+        if (btn) {
+            btn.innerText = '✅ सभी शब्द Saved में जुड़ गए!';
+            setTimeout(function() { btn.innerText = '★ सभी शब्द Save करें'; }, 1800);
+        }
     };
-
     window.generateInteractiveStory = async function() {
         if (typeof stopAllAudio === 'function') stopAllAudio();
         const inp = document.getElementById('storyWordsInput');
-        const userWords = inp ? inp.value.trim() : '';
+        const topic = inp ? inp.value.trim() : '';
         const btn = document.getElementById('weaveBtn');
         const box = document.getElementById('storyBox');
         const tip = document.getElementById('storyWordTooltip');
@@ -157,47 +148,60 @@
         document.getElementById('visualStoryStage').style.display = 'none';
         document.getElementById('storyExtractedPanel').style.display = 'none';
         if (btn) btn.disabled = true;
-        box.innerHTML = '<p style="color:#c084fc; text-align:center;">⏳ 3.42 लाख डिक्शनरी के तीनों स्तरों के शब्दों से एक नई नैतिक कहानी (हिंदी + अंग्रेजी) तैयार हो रही है...</p>';
+        box.innerHTML = '<p style="color:#c084fc; text-align:center;">⏳ एक नई यादगार नैतिक कहानी (हिंदी + अंग्रेजी) और दृश्य तैयार हो रहे हैं...</p>';
 
         let usedThemes = [];
         try { usedThemes = JSON.parse(localStorage.getItem('wordroot_used_themes') || '[]'); } catch (e) {}
+        const avoid = usedThemes.slice(-15).join(', ') || 'none';
+        const topicRule = topic ? ('Base the story around this theme: ' + topic + '.') : 'Invent a completely fresh, heartwarming moral short story with a named human character, a real dilemma, and a memorable ending.';
+
+        const prompt = 'Write a cohesive, unforgettable 4-scene MORAL short story in BOTH Hindi (Devanagari) and natural English. ' +
+            'Avoid repeating past themes: [' + avoid + ']. ' + topicRule + ' ' +
+            'Rules: 1) Story comes FIRST—never force weird or scientific words. Every scene must connect smoothly like a real story with a named protagonist. ' +
+            '2) Naturally include practical Easy, Medium, and Advanced English words along with Synonyms and Antonyms that genuinely fit the story. Wrap key English words in **word** inside both hi and en sentences. ' +
+            '3) For EACH scene, create a custom animated SVG in svg (<svg viewBox=\'0 0 340 90\' width=\'100%\' height=\'90\'>...</svg>) illustrating THAT EXACT SCENE with shapes, labels, and <animate> or <animateTransform>. Keep each SVG under 450 chars using single quotes. ' +
+            '4) In extracted, list up to 12 key English vocabulary words used in the story with word, level (Easy/Medium/Advanced), role (Core/Synonym/Antonym), root (clean English+Hindi root, no Greek symbols), and hindi meaning. ' +
+            'Return ONLY valid JSON without markdown: ' +
+            '{"theme_id":"clockmaker_patience","title_hi":"घड़ीसाज़ का धैर्य","title_en":"The Clockmaker\'s Patience","moral_hi":"धैर्य कठिन समस्या सुलझा देता है।","moral_en":"Patience unravels tough problems.",' +
+            '"scenes":[{"svg":"<svg viewBox=\'0 0 340 90\' width=\'100%\' height=\'90\'><circle cx=\'170\' cy=\'45\' r=\'30\' fill=\'#1e293b\' stroke=\'#38bdf8\' stroke-width=\'3\'/><line x1=\'170\' y1=\'45\' x2=\'170\' y2=\'22\' stroke=\'#fbbf24\' stroke-width=\'3\'><animateTransform attributeName=\'transform\' type=\'rotate\' from=\'0 170 45\' to=\'360 170 45\' dur=\'6s\' repeatCount=\'indefinite\'/></line></svg>","root_note":"Per (पूरा) + Severe (दृढ़)","hi":"घड़ीसाज़ कबीर ने एक टूटी हुई **intricate** घड़ी को **persevere** करते हुए सुधारना शुरू किया।","en":"Clockmaker Kabir began to **persevere** in repairing a broken **intricate** clock."}],' +
+            '"extracted":[{"word":"Persevere","level":"Medium","role":"Core","root":"Per [पूरा] + Severe [दृढ़]","hindi":"दृढ़ता से लगे रहना"}]}';
 
         try {
-            const res = await fetch('/api/moral_story', {
+            const res = await fetch('/api/search', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ words: userWords, used_themes: usedThemes })
+                body: JSON.stringify({ word: topic || 'moral_story', prompt: prompt })
             });
-            const data = await res.json();
+            const result = await res.json();
+            const rawText = result.candidates[0].content.parts[0].text;
+            const data = safeJSON(rawText);
             storyScenes = data.scenes || [];
-            extractedStoryWords = data.extracted || [];
-            currentStoryMeta = data;
-            if (data.theme_id && !usedThemes.includes(data.theme_id)) {
+            extractedWords = data.extracted || [];
+            currentMeta = data;
+            if (data.theme_id && usedThemes.indexOf(data.theme_id) === -1) {
                 usedThemes.push(data.theme_id);
                 localStorage.setItem('wordroot_used_themes', JSON.stringify(usedThemes.slice(-30)));
             }
             window.storyGlossary = {};
-            extractedStoryWords.forEach(e => { if (e.word) window.storyGlossary[e.word.toLowerCase()] = { root: e.root, hindi: e.hindi }; });
+            extractedWords.forEach(function(e) {
+                if (e.word) window.storyGlossary[e.word.toLowerCase()] = { root: e.root, hindi: e.hindi };
+            });
 
             if (storyScenes.length) {
                 window.renderStoryScene(0);
-                const formatSentence = (txt) => (txt || '').replace(/\*\*(.*?)\*\*/g, function(_, w) {
-                    const cleanW = w.trim();
-                    return '<span class="highlight-word" onclick="showStoryWordInfo(\'' + cleanW.replace(/'/g, '') + '\')">' + cleanW + '</span>';
-                });
                 box.innerHTML =
                     '<div style="margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #334155;">' +
-                    '<strong style="color:#fde047; font-size:15px;">📜 ' + (data.title_hi || '') + ' — ' + (data.title_en || '') + '</strong></div>' +
-                    storyScenes.map((s, i) =>
-                        '<div style="margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #1e293b;">' +
-                        '<div style="color:#f8fafc; font-size:14.5px;"><strong style="color:#818cf8; font-size:12px;">[' + (i + 1) + ']</strong> ' + formatSentence(s.hi) + '</div>' +
-                        '<div style="color:#93c5fd; font-size:13.5px; margin-top:3px; font-style:italic;">' + formatSentence(s.en) + '</div></div>'
-                    ).join('') +
+                    '<strong style="color:#fde047; font-size:15px;">📜 ' + esc(data.title_hi) + ' — ' + esc(data.title_en) + '</strong></div>' +
+                    storyScenes.map(function(s, i) {
+                        return '<div style="margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #1e293b;">' +
+                            '<div style="color:#f8fafc; font-size:14.5px;"><strong style="color:#818cf8; font-size:12px;">[' + (i + 1) + ']</strong> ' + formatHighlights(s.hi) + '</div>' +
+                            '<div style="color:#93c5fd; font-size:13.5px; margin-top:3px; font-style:italic;">' + formatHighlights(s.en) + '</div></div>';
+                    }).join('') +
                     (data.moral_hi ? '<div style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); padding:9px 12px; border-radius:8px; margin-top:6px;">' +
-                    '<div style="color:#34d399; font-weight:bold; font-size:13px;">💡 नैतिक शिक्षा: ' + data.moral_hi + '</div>' +
-                    '<div style="color:#6ee7b7; font-size:12.5px; font-style:italic; margin-top:2px;">Moral: ' + (data.moral_en || '') + '</div></div>' : '');
+                    '<div style="color:#34d399; font-weight:bold; font-size:13px;">💡 नैतिक शिक्षा: ' + esc(data.moral_hi) + '</div>' +
+                    '<div style="color:#6ee7b7; font-size:12.5px; font-style:italic; margin-top:2px;">Moral: ' + esc(data.moral_en) + '</div></div>' : '');
                 if (audioCtrl) audioCtrl.style.display = 'flex';
-                renderExtractedStoryPanel();
+                renderExtractedPanel();
                 if (typeof dailyGoals !== 'undefined' && typeof saveGoals === 'function') { dailyGoals.story++; saveGoals(); }
                 window.playVisualStoryPlayer('hi');
             } else {
@@ -214,158 +218,17 @@
         if (!storyScenes.length) return;
         if (typeof stopAllAudio === 'function') stopAllAudio();
         let idx = 0;
-        function playSceneStep() {
+        function playStep() {
             if (idx >= storyScenes.length) return;
             window.renderStoryScene(idx);
-            const rawText = lang === 'en' ? (storyScenes[idx].en || '') : (storyScenes[idx].hi || '');
-            const cleanText = rawText.replace(/\*\*/g, '').trim();
+            const raw = lang === 'en' ? (storyScenes[idx].en || '') : (storyScenes[idx].hi || '');
+            const cleanText = raw.split('**').join('').trim();
             playTeacherClips([{ text: cleanText, pause: 850 }], function() {
                 idx++;
-                playSceneStep();
+                playStep();
             });
         }
-        playSceneStep();
-    };
-    
-    window.renderStoryScene = function(idx) {
-        if (!storyScenes.length) return;
-        const s = storyScenes[idx] || storyScenes[0];
-        const stage = document.getElementById('visualStoryStage');
-        if (stage) stage.style.display = 'block';
-        if (currentStoryMeta) {
-            document.getElementById('storyTitleHeader').innerText = '📜 ' + currentStoryMeta.title_hi + ' (' + currentStoryMeta.title_en + ')';
-        }
-        document.getElementById('sceneBadge').innerText = '🎬 Scene ' + (idx + 1) + ' / ' + storyScenes.length;
-        document.getElementById('sceneAnimatedCanvas').innerHTML = getAnimatedSceneSVG(s.visual_type || 'journey');
-        document.getElementById('sceneSubtitleHi').innerHTML = (s.hi || '').replace(/\*\*(.*?)\*\*/g, function(_, w) {
-            const cleanW = w.trim();
-            return '<span class="highlight-word" onclick="showStoryWordInfo(\'' + cleanW.replace(/'/g, '') + '\')">' + cleanW + '</span>';
-        });
-        document.getElementById('sceneSubtitleEn').innerHTML = (s.en || '').replace(/\*\*(.*?)\*\*/g, function(_, w) {
-            const cleanW = w.trim();
-            return '<span class="highlight-word" onclick="showStoryWordInfo(\'' + cleanW.replace(/'/g, '') + '\')">' + cleanW + '</span>';
-        });
-        document.getElementById('sceneRootHint').innerText = '🌱 ' + (s.root_note || '');
-        document.getElementById('sceneProgressDots').innerHTML = storyScenes.map((_, i) =>
-            '<div onclick="renderStoryScene(' + i + ')" style="flex:1; height:6px; border-radius:4px; cursor:pointer; background:' + (i === idx ? '#38bdf8' : '#334155') + ';"></div>'
-        ).join('');
-    };
-
-    function renderExtractedStoryPanel() {
-        const panel = document.getElementById('storyExtractedPanel');
-        const list = document.getElementById('storyExtractedList');
-        if (!extractedStoryWords.length) { panel.style.display = 'none'; return; }
-        panel.style.display = 'block';
-        list.innerHTML = extractedStoryWords.map(item => {
-            const badgeColor = item.role === 'Synonym' ? '#34d399' : item.role === 'Antonym' ? '#fb7185' : '#a5b4fc';
-            const badgeLabel = item.role === 'Synonym' ? '🟢 Synonym' : item.role === 'Antonym' ? '🔴 Antonym' : '🎯 Core';
-            const lvlBadge = item.level ? '<span style="font-size:10px; color:#fbbf24; background:rgba(245,158,11,0.15); padding:1px 6px; border-radius:8px;">' + item.level + '</span>' : '';
-            const safeW = (item.word || '').replace(/'/g, '');
-            return '<div class="saved-item"><div style="flex:1; cursor:pointer;" onclick="quickSearch(\'' + safeW + '\')">' +
-                '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"><strong style="color:white; font-size:14px; text-transform:capitalize;">' + item.word + '</strong>' +
-                lvlBadge + '<span style="font-size:10px; color:' + badgeColor + '; border:1px solid ' + badgeColor + '; padding:1px 6px; border-radius:10px;">' + badgeLabel + '</span></div>' +
-                '<div style="color:#34d399; font-size:12px; margin-top:2px;">' + (item.hindi || '') + '</div>' +
-                '<span style="display:block; font-size:11px; color:#94a3b8; margin-top:2px;">🌱 ' + (item.root || '') + '</span></div>' +
-                '<button class="mini-spk" onclick="speakPlainText(\'' + safeW + '\')">🔊</button>' +
-                '<button class="chip" onclick="quickSearch(\'' + safeW + '\')">Roots देखें ➔</button></div>';
-        }).join('');
-    }
-
-    window.saveAllExtractedWords = function() {
-        if (typeof savedWords === 'undefined') return;
-        extractedStoryWords.forEach(item => {
-            if (item.word && !savedWords.some(s => s.word.toLowerCase() === item.word.toLowerCase())) {
-                savedWords.push({ word: item.word, hindi: item.hindi || '', personalSentence: '', fullData: null });
-            }
-        });
-        localStorage.setItem('wordroot_saved', JSON.stringify(savedWords));
-        if (typeof updateSavedUI === 'function') updateSavedUI();
-        const btn = event.target;
-        btn.innerText = '✅ सभी शब्द Saved में जुड़ गए!';
-        setTimeout(() => { btn.innerText = '★ सभी शब्द Save करें'; }, 1800);
-    };
-
-    window.generateInteractiveStory = async function() {
-        if (typeof stopAllAudio === 'function') stopAllAudio();
-        const inp = document.getElementById('storyWordsInput');
-        const userWords = inp ? inp.value.trim() : '';
-        const btn = document.getElementById('weaveBtn');
-        const box = document.getElementById('storyBox');
-        const tip = document.getElementById('storyWordTooltip');
-        const audioCtrl = document.getElementById('storyAudioControls');
-        if (tip) tip.style.display = 'none';
-        if (audioCtrl) audioCtrl.style.display = 'none';
-        document.getElementById('visualStoryStage').style.display = 'none';
-        document.getElementById('storyExtractedPanel').style.display = 'none';
-        if (btn) btn.disabled = true;
-        box.innerHTML = '<p style="color:#c084fc; text-align:center;">⏳ 3.42 लाख डिक्शनरी के तीनों स्तरों के शब्दों से एक नई नैतिक कहानी (हिंदी + अंग्रेजी) तैयार हो रही है...</p>';
-
-        let usedThemes = [];
-        try { usedThemes = JSON.parse(localStorage.getItem('wordroot_used_themes') || '[]'); } catch (e) {}
-
-        try {
-            const res = await fetch('/api/moral_story', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ words: userWords, used_themes: usedThemes })
-            });
-            const data = await res.json();
-            storyScenes = data.scenes || [];
-            extractedStoryWords = data.extracted || [];
-            currentStoryMeta = data;
-            if (data.theme_id && !usedThemes.includes(data.theme_id)) {
-                usedThemes.push(data.theme_id);
-                localStorage.setItem('wordroot_used_themes', JSON.stringify(usedThemes.slice(-30)));
-            }
-            window.storyGlossary = {};
-            extractedStoryWords.forEach(e => { if (e.word) window.storyGlossary[e.word.toLowerCase()] = { root: e.root, hindi: e.hindi }; });
-
-            if (storyScenes.length) {
-                window.renderStoryScene(0);
-                const formatSentence = (txt) => (txt || '').replace(/\*\*(.*?)\*\*/g, function(_, w) {
-                    const cleanW = w.trim();
-                    return '<span class="highlight-word" onclick="showStoryWordInfo(\'' + cleanW.replace(/'/g, '') + '\')">' + cleanW + '</span>';
-                });
-                box.innerHTML =
-                    '<div style="margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #334155;">' +
-                    '<strong style="color:#fde047; font-size:15px;">📜 ' + (data.title_hi || '') + ' — ' + (data.title_en || '') + '</strong></div>' +
-                    storyScenes.map((s, i) =>
-                        '<div style="margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #1e293b;">' +
-                        '<div style="color:#f8fafc; font-size:14.5px;"><strong style="color:#818cf8; font-size:12px;">[' + (i + 1) + ']</strong> ' + formatSentence(s.hi) + '</div>' +
-                        '<div style="color:#93c5fd; font-size:13.5px; margin-top:3px; font-style:italic;">' + formatSentence(s.en) + '</div></div>'
-                    ).join('') +
-                    (data.moral_hi ? '<div style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); padding:9px 12px; border-radius:8px; margin-top:6px;">' +
-                    '<div style="color:#34d399; font-weight:bold; font-size:13px;">💡 नैतिक शिक्षा: ' + data.moral_hi + '</div>' +
-                    '<div style="color:#6ee7b7; font-size:12.5px; font-style:italic; margin-top:2px;">Moral: ' + (data.moral_en || '') + '</div></div>' : '');
-                if (audioCtrl) audioCtrl.style.display = 'flex';
-                renderExtractedStoryPanel();
-                if (typeof dailyGoals !== 'undefined' && typeof saveGoals === 'function') { dailyGoals.story++; saveGoals(); }
-                window.playVisualStoryPlayer('hi');
-            } else {
-                box.innerHTML = '<span style="color:#fb7185;">कहानी तैयार नहीं हो सकी, कृपया पुनः प्रयास करें।</span>';
-            }
-        } catch (e) {
-            box.innerHTML = '<span style="color:#fb7185;">कहानी बनाने में त्रुटि हुई, कृपया पुनः प्रयास करें।</span>';
-        } finally {
-            if (btn) btn.disabled = false;
-        }
-    };
-
-    window.playVisualStoryPlayer = function(lang) {
-        if (!storyScenes.length) return;
-        if (typeof stopAllAudio === 'function') stopAllAudio();
-        let idx = 0;
-        function playSceneStep() {
-            if (idx >= storyScenes.length) return;
-            window.renderStoryScene(idx);
-            const rawText = lang === 'en' ? (storyScenes[idx].en || '') : (storyScenes[idx].hi || '');
-            const cleanText = rawText.replace(/\*\*/g, '').trim();
-            playTeacherClips([{ text: cleanText, pause: 850 }], function() {
-                idx++;
-                playSceneStep();
-            });
-        }
-        playSceneStep();
+        playStep();
     };
 
     window.showStoryWordInfo = function(word) {
@@ -373,13 +236,14 @@
         const tip = document.getElementById('storyWordTooltip');
         if (!tip) return;
         const g = window.storyGlossary || {};
-        const key = Object.keys(g).find(k => k.toLowerCase() === word.toLowerCase());
+        const key = Object.keys(g).find(function(k) { return k.toLowerCase() === word.toLowerCase(); });
         const info = key ? g[key] : null;
+        const wAttr = esc(word);
         tip.style.display = 'block';
         tip.innerHTML = info
-            ? '💡 <strong style="color:#fde047; font-size:15px;">' + word + '</strong> &nbsp;|&nbsp; 🌱 <strong>Root:</strong> ' + info.root + ' &nbsp;|&nbsp; 🇮🇳 <strong>अर्थ:</strong> ' + info.hindi + ' &nbsp;<button class="chip" onclick="quickSearch(\'' + word + '\')">पूरा विश्लेषण ➔</button>'
-            : '💡 <strong style="color:#fde047;">' + word + '</strong> — पूरा विवरण देखने के लिए <button class="chip" onclick="quickSearch(\'' + word + '\')">Learn में खोलें ➔</button>';
+            ? '💡 <strong style="color:#fde047; font-size:15px;">' + wAttr + '</strong> &nbsp;|&nbsp; 🌱 <strong>Root:</strong> ' + esc(info.root) + ' &nbsp;|&nbsp; 🇮🇳 <strong>अर्थ:</strong> ' + esc(info.hindi) + ' &nbsp;<button class="chip" data-word="' + wAttr + '" onclick="quickSearch(this.getAttribute(\'data-word\'))">पूरा विश्लेषण ➔</button>'
+            : '💡 <strong style="color:#fde047;">' + wAttr + '</strong> — पूरा विवरण देखने के लिए <button class="chip" data-word="' + wAttr + '" onclick="quickSearch(this.getAttribute(\'data-word\'))">Learn में खोलें ➔</button>';
     };
 
-    mountStoryVisualStage();
+    mountStage();
 })();
