@@ -202,16 +202,35 @@
     window.speakCurrentSmartCard = function() {
         if (!deckCards.length) return;
         const item = deckCards[cardIdx % deckCards.length];
+        const cleanTxt = function(s) {
+            return String(s || '')
+                .replace(/\([^)]*\)/g, '')
+                .replace(/\[[^\]]*\]/g, '')
+                .replace(/[\/|=—–\-:•]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        };
+        const frontClean = cleanTxt(item.front);
         if (!isFlipped) {
-            if (typeof speakPlainText === 'function') speakPlainText(item.front);
-        } else {
-            const fullSpeech = item.front + '. ' + (item.hindi || item.meaning || '') + '. ' + (item.example || '');
-            if (typeof playTeacherClips === 'function') {
-                playTeacherClips([{ text: fullSpeech, pause: 400 }]);
-            } else if (typeof speakPlainText === 'function') {
-                speakPlainText(fullSpeech);
-            }
+            playTeacherClips([{ text: frontClean, pause: 0 }]);
+            return;
         }
+        const meanClean = cleanTxt(item.hindi || item.meaning);
+        const rootClean = cleanTxt(item.root);
+        const synClean = cleanTxt(item.synWord || item.syn);
+        const antClean = cleanTxt(item.antWord || item.ant);
+
+        let clips = [
+            { text: "शब्द है, " + frontClean, pause: 500 }
+        ];
+        if (meanClean) clips.push({ text: "जिसका अर्थ है, " + meanClean, pause: 550 });
+        if (rootClean) clips.push({ text: "इसका मूल रूट है, " + rootClean, pause: 550 });
+        if (synClean) clips.push({ text: "इसका समानार्थी शब्द है, " + synClean, pause: 500 });
+        if (antClean) clips.push({ text: "और विलोम शब्द है, " + antClean, pause: 500 });
+        if (item.example) clips.push({ text: "उदाहरण वाक्य है, " + item.example, pause: 550 });
+        if (item.exampleHi) clips.push({ text: "जिसका हिंदी अर्थ है, " + item.exampleHi, pause: 0 });
+
+        playTeacherClips(clips);
     };
 
     window.saveCurrentSmartCard = function(btn) {
