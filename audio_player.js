@@ -285,20 +285,20 @@
 
         const desc = document.createElement('p');
         desc.style.cssText = 'font-size:12.5px; color:#94a3b8; margin-bottom:10px; line-height:1.5;';
-        desc.innerText = 'बिना स्क्रीन देखे सुनें—जब तक आप खुद न रोकें, तब तक हर शब्द का उच्चारण, अर्थ, Root, Synonym-Antonym और वाक्य लगातार चलता रहेगा:';
+        desc.innerText = 'पहले नीचे से अपनी पसंद का ट्रैक चुनें या Start दबाएं—जब तक आप खुद न रोकें, तब तक निरंतर ऑडियो चलता रहेगा:';
         body.appendChild(desc);
 
         const trackGrid = document.createElement('div');
         trackGrid.style.cssText = 'display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;';
         [
-            { id: 'dictionary', label: '📚 Main Dictionary', active: true },
-            { id: 'roots', label: '🌱 400+ Roots', active: false },
-            { id: 'story', label: '📖 Story Words', active: false },
-            { id: 'saved', label: '★ Saved Words', active: false }
+            { id: 'dictionary', label: '📚 Main Dictionary' },
+            { id: 'roots', label: '🌱 400+ Roots' },
+            { id: 'story', label: '📖 Story Words' },
+            { id: 'saved', label: '★ Saved Words' }
         ].forEach(function(tr) {
             const btn = document.createElement('button');
             btn.id = 'hfBtn-' + tr.id;
-            btn.className = 'step-tab' + (tr.active ? ' active' : '');
+            btn.className = 'step-tab';
             btn.style.padding = '10px';
             btn.innerText = tr.label;
             btn.onclick = function() { window.startHandsFreeTrack(tr.id); };
@@ -308,8 +308,20 @@
 
         const stage = document.createElement('div');
         stage.id = 'hfAudioStage';
-        stage.style.cssText = 'background:#0f172a; padding:16px; border-radius:12px; border:1px solid #334155; min-height:145px; display:flex; flex-direction:column; justify-content:center;';
-        stage.innerText = 'ऊपर से कोई भी ट्रैक चुनें—निरंतर ऑडियो तुरंत शुरू हो जाएगा 👆';
+        stage.style.cssText = 'background:#0f172a; padding:18px; border-radius:12px; border:1px solid #334155; min-height:145px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:10px;';
+
+        const readyText = document.createElement('div');
+        readyText.style.cssText = 'color:#cbd5e1; font-size:13.5px; text-align:center;';
+        readyText.innerText = 'ऑडियो सुनने के लिए तैयार है—शुरू करने के लिए नीचे बटन दबाएं:';
+
+        const startBtn = document.createElement('button');
+        startBtn.className = 'btn-search';
+        startBtn.style.cssText = 'background:#10b981; padding:11px 22px; font-size:14px; font-weight:bold; border-radius:10px;';
+        startBtn.innerText = '▶️ Start Audio (शुरू करें)';
+        startBtn.onclick = function() { window.startHandsFreeTrack(currentTrackMode || 'dictionary'); };
+
+        stage.appendChild(readyText);
+        stage.appendChild(startBtn);
         body.appendChild(stage);
 
         const ctrlGrid = document.createElement('div');
@@ -347,6 +359,8 @@
         body.appendChild(ctrlGrid);
 
         openModal('walkingAudioModal');
-        window.startHandsFreeTrack('dictionary');
     };
 })();
+
+
+    
