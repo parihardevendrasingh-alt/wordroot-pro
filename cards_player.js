@@ -62,6 +62,46 @@
                 '<button onclick="nextSmartCard()" class="btn-search" style="background:#059669; flex:1.2;">अगला कार्ड ➡️</button>' +
             '</div>';
     }
+    function ensureFullCardDetails(cardObj) {
+        if (!cardObj || !cardObj.front || cardObj._fetching) return;
+        const needsData = !cardObj.pron || !(cardObj.hindi || cardObj.meaning) || !cardObj.root || !cardObj.synDetail || !cardObj.antDetail || !cardObj.exampleHi;
+        if (!needsData) return;
+        cardObj._fetching = true;
+        const prompt = 'For the English word "' + cardObj.front + '", return ONLY valid JSON without markdown: ' +
+            '{"hindi_pron":"सही देवनागरी उच्चारण","hindi":"सटीक हिंदी अर्थ","roots":"सरल Hinglish में Root सूत्र",' +
+            '"syn_word":"1 best Synonym","syn_pron":"उसका देवनागरी उच्चारण","syn_hindi":"उसका हिंदी अर्थ",' +
+            '"ant_word":"1 best Antonym","ant_pron":"उसका देवनागरी उच्चारण","ant_hindi":"उसका हिंदी अर्थ",' +
+            '"example_en":"1 natural English sentence","example_hi":"उस वाक्य का सरल हिंदी अर्थ"}';
+        fetch('/api/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ word: cardObj.front, prompt: prompt })
+        }).then(function(r) { return r.json(); }).then(function(resData) {
+            const txt = resData && resData.candidates && resData.candidates[0] && resData.candidates[0].content && resData.candidates[0].content.parts[0].text;
+            if (!txt) return;
+            const clean = txt.split('```json').join('').split('```').join('').trim();
+            const parsed = JSON.parse(clean);
+            if (parsed) {
+                cardObj.pron = cardObj.pron || parsed.hindi_pron || '';
+                cardObj.hindi = cardObj.hindi || parsed.hindi || '';
+                cardObj.root = cardObj.root || parsed.roots || '';
+                if (parsed.syn_word) {
+                    cardObj.synWord = parsed.syn_word;
+                    cardObj.synDetail = parsed.syn_word + ' (' + (parsed.syn_pron || '') + ' — ' + (parsed.syn_hindi || '') + ')';
+                }
+                if (parsed.ant_word) {
+                    cardObj.antWord = parsed.ant_word;
+                    cardObj.antDetail = parsed.ant_word + ' (' + (parsed.ant_pron || '') + ' — ' + (parsed.ant_hindi || '') + ')';
+                }
+                if (parsed.example_en) {
+                    cardObj.example = parsed.example_en;
+                    cardObj.exampleHi = parsed.example_hi || '';
+                }
+                renderCurrentSmartCard();
+            }
+        }).catch(function() {}).finally(function() { cardObj._fetching = false; });
+    }
+
     function renderCurrentSmartCard() {
         const box = document.getElementById('smartFlashcardBox');
         if (!box) return;
@@ -70,37 +110,54 @@
             return;
         }
         const item = deckCards[cardIdx % deckCards.length];
+        ensureFullCardDetails(item);
         const pronText = getCleanHindiPron(item.front, item.pron);
-        const lvlBadge = item.level ? '<span style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.4); padding:2px 9px; border-radius:12px; font-size:11px; font-weight:bold;">' + esc(item.level) + '</span>' : '';
+        const lvlBadge = '<span style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.4); padding:2px 10px; border-radius:12px; font-size:11px; font-weight:bold;">' + esc(item.level || 'Word') + '</span>';
 
         if (!isFlipped) {
             box.style.background = 'linear-gradient(135deg,#1e1b4b,#0f172a)';
             box.style.borderColor = '#4f46e5';
             box.innerHTML =
                 '<div style="display:flex; gap:8px; align-items:center; margin-bottom:12px;">' + lvlBadge +
-                    '<span style="color:#94a3b8; font-size:11.5px;">Meaning देखने के लिए कार्ड पर क्लिक करें</span>' +
+                    '<span style="color:#94a3b8; font-size:11.5px;">Meaning, Synonym-Antonym व Example देखने के लिए कार्ड पर क्लिक करें</span>' +
                 '</div>' +
                 '<div style="font-size:32px; font-weight:800; color:#ffffff; letter-spacing:0.5px;">' + esc(item.front) + '</div>' +
-                (pronText ? '<div style="color:#38bdf8; font-size:16px; margin-top:8px;">🗣️ उच्चारण: <strong>(' + esc(pronText) + ')</strong></div>' : '') +
-                (item.hint ? '<div style="color:#a5b4fc; font-size:12.5px; margin-top:6px;">🌱 Root Hint: ' + esc(item.hint) + '</div>' : '');
+                '<div style="color:#38bdf8; font-size:16px; margin-top:8px;">🗣️ उच्चारण: <strong>' + (pronText ? '(' + esc(pronText) + ')' : 'लोड हो रहा है...') + '</strong></div>';
         } else {
             box.style.background = 'linear-gradient(135deg,#064e3b,#0f172a)';
             box.style.borderColor = '#10b981';
+            const synText = item.synDetail || item.syn || 'लोड हो रहा है...';
+            const antText = item.antDetail || item.ant || 'लोड हो रहा है...';
+            const synSpeak = esc(item.synWord || item.syn || '');
+            const antSpeak = esc(item.antWord || item.ant || '');
+            const exSpeak = esc(item.example || '');
+
             box.innerHTML =
-                '<div style="width:100%; max-width:640px; text-align:left; display:flex; flex-direction:column; gap:8px;">' +
-                    '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.12); padding-bottom:6px; flex-wrap:wrap; gap:6px;">' +
-                        '<div><strong style="color:#fde047; font-size:20px;">' + esc(item.front) + '</strong>' +
+                '<div style="width:100%; max-width:680px; text-align:left; display:flex; flex-direction:column; gap:8px;">' +
+                    '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.14); padding-bottom:6px; flex-wrap:wrap; gap:6px;">' +
+                        '<div><strong style="color:#fde047; font-size:21px;">' + esc(item.front) + '</strong>' +
                         (pronText ? ' <span style="color:#7dd3fc; font-size:14px;">(' + esc(pronText) + ')</span>' : '') + '</div>' +
                         lvlBadge +
                     '</div>' +
-                    '<div style="color:#ffffff; font-size:15.5px; font-weight:600;">🇮🇳 Meaning: <span style="color:#6ee7b7;">' + esc(item.hindi || item.meaning) + '</span></div>' +
-                    (item.englishDef ? '<div style="color:#cbd5e1; font-size:13px;">📘 English: ' + esc(item.englishDef) + '</div>' : '') +
-                    (item.root ? '<div style="color:#38bdf8; font-size:13px;">🌱 Root Word: <strong>' + esc(item.root) + '</strong></div>' : '') +
-                    ((item.syn || item.ant) ? '<div style="display:flex; gap:12px; flex-wrap:wrap; font-size:12.5px;">' +
-                        (item.syn ? '<span style="color:#34d399;">🟢 Synonym: <strong>' + esc(item.syn) + '</strong></span>' : '') +
-                        (item.ant ? '<span style="color:#fb7185;">🔴 Antonym: <strong>' + esc(item.ant) + '</strong></span>' : '') +
-                    '</div>' : '') +
-                    (item.example ? '<div style="background:rgba(15,23,42,0.7); border-left:3px solid #34d399; padding:8px 10px; border-radius:6px; font-size:13px; color:#e2e8f0; margin-top:2px;">💬 Example: ' + esc(item.example) + '</div>' : '') +
+                    '<div style="color:#ffffff; font-size:15.5px; font-weight:600;">🇮🇳 Meaning: <span style="color:#6ee7b7;">' + esc(item.hindi || item.meaning || 'लोड हो रहा है...') + '</span></div>' +
+                    '<div style="color:#38bdf8; font-size:13.5px;">🌱 Root Word: <strong>' + esc(item.root || 'लोड हो रहा है...') + '</strong></div>' +
+                    '<div style="display:flex; flex-direction:column; gap:5px; background:rgba(15,23,42,0.55); padding:8px 10px; border-radius:8px; font-size:13px;">' +
+                        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
+                            '<span style="color:#34d399;">🟢 Synonym: <strong>' + esc(synText) + '</strong></span>' +
+                            (synSpeak ? '<button class="mini-spk" data-w="' + synSpeak + '" onclick="event.stopPropagation(); speakPlainText(this.getAttribute(\'data-w\'))">🔊</button>' : '') +
+                        '</div>' +
+                        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
+                            '<span style="color:#fb7185;">🔴 Antonym: <strong>' + esc(antText) + '</strong></span>' +
+                            (antSpeak ? '<button class="mini-spk" data-w="' + antSpeak + '" onclick="event.stopPropagation(); speakPlainText(this.getAttribute(\'data-w\'))">🔊</button>' : '') +
+                        '</div>' +
+                    '</div>' +
+                    '<div style="background:rgba(15,23,42,0.75); border-left:3px solid #34d399; padding:8px 11px; border-radius:6px; font-size:13px; color:#e2e8f0; display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
+                        '<div>' +
+                            '<div>💬 <strong>Example:</strong> ' + esc(item.example || 'लोड हो रहा है...') + '</div>' +
+                            (item.exampleHi ? '<div style="color:#a7f3d0; font-size:12.5px; margin-top:2px;">🇮🇳 ' + esc(item.exampleHi) + '</div>' : '') +
+                        '</div>' +
+                        (exSpeak ? '<button class="mini-spk" data-w="' + exSpeak + '" onclick="event.stopPropagation(); speakPlainText(this.getAttribute(\'data-w\'))">🔊</button>' : '') +
+                    '</div>' +
                 '</div>';
         }
     }
