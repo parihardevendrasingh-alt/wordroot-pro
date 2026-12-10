@@ -7,30 +7,32 @@ window.CURATED_MORAL_STORIES = [
         moral_en: "Patience and focus unravel even the most intricate problems.",
         scenes: [
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><circle cx='95' cy='55' r='34' fill='#1e293b' stroke='#38bdf8' stroke-width='3'/><line x1='95' y1='55' x2='95' y2='32' stroke='#fbbf24' stroke-width='3'><animateTransform attributeName='transform' type='rotate' from='0 95 55' to='360 95 55' dur='8s' repeatCount='indefinite'/></line><rect x='165' y='34' width='140' height='42' rx='8' fill='#1e293b' stroke='#475569'/><text x='235' y='52' text-anchor='middle' fill='#fde047' font-size='12' font-weight='bold'>घड़ीसाज़ कबीर</text><text x='235' y='68' text-anchor='middle' fill='#94a3b8' font-size='10'>Intricate Antique Clock</text></svg>",
-                root_note: "Per (पूरा) + Severe (दृढ़) | In (भीतर) + Tric (जटिलता)",
-                hi: "वृद्ध घड़ीसाज़ कबीर ने अपनी मेज़ पर एक सौ साल पुरानी **intricate** घड़ी रखी और तय किया कि वह इस कठिन काम में **persevere** करेगा।",
-                en: "Elderly clockmaker Kabir placed a century-old **intricate** clock on his desk and resolved to **persevere** through the challenge."
+                hi: "पुरानी बस्ती में रहने वाले वृद्ध घड़ीसाज़ कबीर के पास एक दिन नगर के मुखिया एक सौ साल पुरानी **intricate** दीवार घड़ी लेकर आए।",
+                en: "One day, the town elder brought a century-old **intricate** wall clock to elderly clockmaker Kabir who lived in the old quarters."
             },
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><circle cx='110' cy='55' r='22' fill='none' stroke='#fb7185' stroke-width='3' stroke-dasharray='8 4'><animateTransform attributeName='transform' type='rotate' from='0 110 55' to='-360 110 55' dur='6s' repeatCount='indefinite'/></circle><circle cx='162' cy='55' r='16' fill='none' stroke='#34d399' stroke-width='3' stroke-dasharray='6 3'><animateTransform attributeName='transform' type='rotate' from='0 162 55' to='360 162 55' dur='4s' repeatCount='indefinite'/></circle><text x='255' y='52' text-anchor='middle' fill='#fb7185' font-size='12' font-weight='bold'>Fragile Gears</text><text x='255' y='68' text-anchor='middle' fill='#94a3b8' font-size='10'>नाज़ुक कलपुर्जे</text></svg>",
-                root_note: "Frag (टूटना) vs Sturdy (मज़बूत)",
-                hi: "घड़ी के भीतर के छोटे पुर्ज़े बेहद **fragile** थे, जो ज़रा सी **hasty** हरकत से टूट सकते थे, इसलिए उसने **meticulous** सावधानी बरती।",
-                en: "The tiny gears inside were extremely **fragile** and could break from any **hasty** move, so he worked with **meticulous** care."
+                hi: "कई कारीगर पहले ही हार मान चुके थे, किंतु कबीर ने अपनी शांत मुस्कान के साथ इस कठिन चुनौती में **persevere** करने का संकल्प लिया।",
+                en: "Several artisans had already given up, yet Kabir resolved with a calm smile to **persevere** through this tough challenge."
             },
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><circle cx='170' cy='55' r='36' fill='#1e293b' stroke='#34d399' stroke-width='3'/><circle cx='170' cy='55' r='28' fill='none' stroke='#fbbf24' stroke-width='1.5' stroke-dasharray='4 4'/><line x1='170' y1='55' x2='170' y2='28' stroke='#34d399' stroke-width='3'><animateTransform attributeName='transform' type='rotate' from='0 170 55' to='360 170 55' dur='3s' repeatCount='indefinite'/></line><text x='170' y='103' text-anchor='middle' fill='#34d399' font-size='11' font-weight='bold'>Tick-Tock • Harmony Restored</text></svg>",
-                root_note: "Harmo (मेल) + Ny (व्यवस्था) | Ex (बाहर) + Empl (उदाहरण)",
-                hi: "तीन दिनों की शांत एकाग्रता के बाद घड़ी की सुइयाँ फिर से **harmony** में चलने लगीं, और गाँव वालों ने कबीर के **exemplary** धैर्य की प्रशंसा की।",
-                en: "After three days of calm focus, the clock hands moved in **harmony** again, and the villagers praised Kabir's **exemplary** patience."
+                hi: "घड़ी के भीतर के सूक्ष्म पीतल के पुर्ज़े बेहद **fragile** थे, जो ज़रा सी **hasty** चूक से हमेशा के लिए टूट सकते थे।",
+                en: "The tiny brass gears inside were extremely **fragile** and could snap forever from a single **hasty** mistake."
+            },
+            {
+                hi: "कबीर ने बिना थके तीन रातों तक दीपक की रोशनी में प्रत्येक कमानी को **meticulous** सावधानी से साफ़ किया और जोड़ा।",
+                en: "Without tiring, Kabir cleaned and aligned every spring under lamp light with **meticulous** care for three nights."
+            },
+            {
+                hi: "चौथी सुबह जब घड़ी की सुइयाँ फिर से मधुर **harmony** में चलने लगीं, तो पूरे नगर ने कबीर के **exemplary** धैर्य को नमन किया।",
+                en: "On the fourth morning, when the clock hands moved in sweet **harmony** again, the whole town saluted Kabir's **exemplary** patience."
             }
         ],
         extracted: [
-            { word: "Persevere", level: "Medium", role: "Core", root: "Per [पूरा] + Severe [दृढ़]", hindi: "कठिनाई में भी दृढ़ता से लगे रहना" },
             { word: "Intricate", level: "Medium", role: "Core", root: "In [भीतर] + Tric [जटिलता]", hindi: "जटिल और बारीक" },
+            { word: "Persevere", level: "Medium", role: "Core", root: "Per [पूरा] + Severe [दृढ़]", hindi: "कठिनाई में भी दृढ़ता से लगे रहना" },
             { word: "Fragile", level: "Easy", role: "Core", root: "Frag [टूटना]", hindi: "नाज़ुक / आसानी से टूटने वाला" },
-            { word: "Meticulous", level: "Advanced", role: "Synonym", root: "Metus [सावधानी]", hindi: "अति सूक्ष्म और सावधान" },
             { word: "Hasty", level: "Easy", role: "Antonym", root: "Haste [जल्दबाज़ी]", hindi: "जल्दबाज़ / उतावला" },
+            { word: "Meticulous", level: "Advanced", role: "Synonym", root: "Metus [सावधानी]", hindi: "अति सूक्ष्म और सावधान" },
             { word: "Harmony", level: "Easy", role: "Core", root: "Harmo [मेल/सामंजस्य]", hindi: "तालमेल / सामंजस्य" },
             { word: "Exemplary", level: "Advanced", role: "Core", root: "Ex [बाहर] + Empl [उदाहरण]", hindi: "अनुकरणीय / आदर्श" }
         ]
@@ -43,29 +45,31 @@ window.CURATED_MORAL_STORIES = [
         moral_en: "Honor earned through honesty and integrity outweighs any wealth.",
         scenes: [
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><path d='M85,72 Q85,38 110,38 Q135,38 135,72 Z' fill='#d97706' stroke='#fbbf24' stroke-width='2'/><circle cx='110' cy='56' r='8' fill='#fde047'><animate attributeName='r' values='7;10;7' dur='2s' repeatCount='indefinite'/></circle><text x='230' y='50' text-anchor='middle' fill='#fde047' font-size='12' font-weight='bold'>सोने की थैली (Gold Pouch)</text><text x='230' y='68' text-anchor='middle' fill='#94a3b8' font-size='10'>व्यापारी देव की दुकान</text></svg>",
-                root_note: "Bene (अच्छा) + Vol (इच्छा) | In (भीतर) + Tegr (संपूर्ण/ईमानदार)",
-                hi: "बाज़ार में अपनी दुकान बंद करते समय **benevolent** व्यापारी देव को एक ग्राहक की छूटी हुई सोने की थैली मिली, लेकिन उसकी **integrity** कभी नहीं डगमगाई।",
-                en: "While closing his shop in the market, **benevolent** merchant Dev found a customer's forgotten pouch of gold, yet his **integrity** never wavered."
+                hi: "बाज़ार में अपनी दुकान बंद करते समय **benevolent** व्यापारी देव को काउंटर के नीचे एक यात्री की छूटी हुई सोने की थैली मिली।",
+                en: "While closing his shop in the market, **benevolent** merchant Dev noticed a traveler's forgotten pouch of gold beneath the counter."
             },
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><line x1='110' y1='22' x2='110' y2='88' stroke='#818cf8' stroke-width='3'/><g><animateTransform attributeName='transform' type='rotate' values='-5 110 32; 5 110 32; -5 110 32' dur='3.5s' repeatCount='indefinite'/><line x1='55' y1='32' x2='165' y2='32' stroke='#38bdf8' stroke-width='3'/><circle cx='55' cy='52' r='13' fill='rgba(52,211,153,0.25)' stroke='#34d399' stroke-width='2'/><circle cx='165' cy='52' r='13' fill='rgba(251,113,133,0.25)' stroke='#fb7185' stroke-width='2'/></g><text x='250' y='50' text-anchor='middle' fill='#34d399' font-size='12' font-weight='bold'>Candor vs Deceit</text><text x='250' y='68' text-anchor='middle' fill='#94a3b8' font-size='10'>सच्चाई बनाम छल</text></svg>",
-                root_note: "Cand (उज्ज्वल/सच्चा) vs Deceit (छल/धोखा)",
-                hi: "उसके लालची पड़ोसी ने धन छिपाने की सलाह दी, पर देव ने किसी भी **deceit** को ठुकराकर **candor** के साथ अगले दिन असली मालिक को ढूँढ लिया।",
-                en: "His greedy neighbor advised hiding the money, but Dev rejected any **deceit** and with complete **candor** traced the rightful owner the next day."
+                hi: "उस समय देव स्वयं आर्थिक संकट से जूझ रहा था, फिर भी उसकी वर्षों पुरानी **integrity** पल भर के लिए भी नहीं डगमगाई।",
+                en: "At that time Dev himself was facing financial hardship, yet his lifelong **integrity** did not waver even for a moment."
             },
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><circle cx='170' cy='46' r='24' fill='rgba(52,211,153,0.2)' stroke='#34d399' stroke-width='2.5'><animate attributeName='r' values='22;28;22' dur='2.5s' repeatCount='indefinite'/></circle><text x='170' y='51' text-anchor='middle' fill='#34d399' font-size='16'>★</text><text x='170' y='92' text-anchor='middle' fill='#fde047' font-size='12' font-weight='bold'>पूरे नगर में सम्मान (Unanimous Respect)</text></svg>",
-                root_note: "Grat (कृपा/आभार) | Uni (एक) + Anim (मन)",
-                hi: "अपनी अमानत सुरक्षित पाकर यात्री **grateful** हो उठा और पूरे नगर ने देव के **credible** चरित्र की एकमत होकर सराहना की।",
-                en: "Upon receiving his belongings safely, the traveler felt deeply **grateful**, and the entire town praised Dev's **credible** character."
+                hi: "पास खड़े एक लालची पड़ोसी ने धन रख लेने की सलाह दी, किंतु देव ने किसी भी प्रकार के **deceit** को तुरंत ठुकरा दिया।",
+                en: "A greedy neighbor standing nearby advised keeping the gold, but Dev immediately rejected any form of **deceit**."
+            },
+            {
+                hi: "अगली सुबह देव ने सराय में ठहरे यात्री को ढूँढा और पूरी **candor** के साथ एक-एक सिक्का गिनकर उसे सौंप दिया।",
+                en: "The next morning Dev traced the traveler staying at the inn and handed over every coin with complete **candor**."
+            },
+            {
+                hi: "अपनी अमानत सुरक्षित पाकर यात्री अत्यंत **grateful** हो उठा और पूरे नगर में देव के **credible** चरित्र की कीर्ति फैल गई।",
+                en: "Upon receiving his savings safely, the traveler felt deeply **grateful**, and fame of Dev's **credible** character spread across town."
             }
         ],
         extracted: [
             { word: "Benevolent", level: "Medium", role: "Core", root: "Bene [अच्छा] + Vol [इच्छा]", hindi: "दयालु / परोपकारी" },
             { word: "Integrity", level: "Medium", role: "Core", root: "In [भीतर] + Tegr [संपूर्ण]", hindi: "सत्यनिष्ठा / ईमानदारी" },
-            { word: "Candor", level: "Advanced", role: "Synonym", root: "Cand [उज्ज्वल/स्पष्ट]", hindi: "निष्कपटता / सच्चाई" },
             { word: "Deceit", level: "Medium", role: "Antonym", root: "De [दूर] + Cept [पकड़ना]", hindi: "छल / धोखा" },
+            { word: "Candor", level: "Advanced", role: "Synonym", root: "Cand [उज्ज्वल/स्पष्ट]", hindi: "निष्कपटता / सच्चाई" },
             { word: "Grateful", level: "Easy", role: "Core", root: "Grat [आभार]", hindi: "कृतज्ञ / आभारी" },
             { word: "Credible", level: "Medium", role: "Core", root: "Cred [विश्वास]", hindi: "विश्वसनीय" }
         ]
@@ -74,26 +78,28 @@ window.CURATED_MORAL_STORIES = [
         id: "story_03_gardener",
         title_hi: "माली राघव और बांस का बीज",
         title_en: "Gardener Raghav and the Bamboo Seed",
-        moral_hi: "सफलता की नींव जमीन के नीचे चुपचाप और निरंतर मेहनत से तैयार होती है।",
+        moral_hi: "सफलता की नींव ज़मीन के नीचे चुपचाप और निरंतर मेहनत से तैयार होती है।",
         moral_en: "The foundation of lasting success is built silently through steady effort.",
         scenes: [
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><line x1='40' y1='75' x2='300' y2='75' stroke='#34d399' stroke-width='2'/><circle cx='120' cy='86' r='6' fill='#fbbf24'><animate attributeName='r' values='5;8;5' dur='2.5s' repeatCount='indefinite'/></circle><text x='220' y='48' text-anchor='middle' fill='#fde047' font-size='12' font-weight='bold'>माली राघव का बगीचा</text><text x='220' y='66' text-anchor='middle' fill='#94a3b8' font-size='10'>Dormant Seed Beneath Soil</text></svg>",
-                root_note: "Dorm (सोना/निष्क्रिय) | Dilig (लगन/परिश्रम)",
-                hi: "माली राघव ने बगीचे में एक दुर्लभ बांस का बीज बोया और कई महीनों तक **diligent** होकर पानी दिया, यद्यपि बीज ऊपर से **dormant** दिख रहा था।",
-                en: "Gardener Raghav planted a rare bamboo seed and watered it with **diligent** care for months, even though the seed looked **dormant** above ground."
+                hi: "पहाड़ी गाँव के अनुभवी माली राघव ने अपने बगीचे की उपजाऊ मिट्टी में एक दुर्लभ और मूल्यवान बांस का बीज बोया।",
+                en: "Experienced gardener Raghav of the hillside village planted a rare and precious bamboo seed in the fertile soil of his garden."
             },
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><circle cx='110' cy='55' r='24' fill='rgba(251,113,133,0.18)' stroke='#fb7185' stroke-width='2'/><text x='110' y='59' text-anchor='middle' fill='#fb7185' font-size='11' font-weight='bold'>Skeptical</text><circle cx='230' cy='55' r='24' fill='rgba(52,211,153,0.18)' stroke='#34d399' stroke-width='2'><animate attributeName='r' values='22;27;22' dur='2.8s' repeatCount='indefinite'/></circle><text x='230' y='59' text-anchor='middle' fill='#34d399' font-size='11' font-weight='bold'>Resilient</text></svg>",
-                root_note: "Skept (संदेह) vs Resilient (लचीला/अडिग)",
-                hi: "राहगीर उसके प्रयास पर **skeptical** थे और इसे व्यर्थ बताते थे, लेकिन राघव **resilient** बना रहा और एक दिन भी अपनी सेवा नहीं छोड़ी।",
-                en: "Passersby were **skeptical** of his effort and called it futile, yet Raghav remained **resilient** and never missed a single day of care."
+                hi: "पूरे चार वर्षों तक वह प्रतिदिन **diligent** होकर खाद और पानी देता रहा, यद्यपि ज़मीन के ऊपर बीज पूरी तरह **dormant** दिख रहा था।",
+                en: "For four full years he remained **diligent** in watering and nourishing it daily, even though the seed looked completely **dormant** above ground."
             },
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><line x1='40' y1='88' x2='300' y2='88' stroke='#34d399' stroke-width='2'/><line x1='170' y1='88' x2='170' y2='22' stroke='#10b981' stroke-width='5'><animate attributeName='y2' values='80;22' dur='3s' fill='freeze'/></line><ellipse cx='152' cy='46' rx='14' ry='6' fill='#34d399' transform='rotate(-25 152 46)'/><ellipse cx='188' cy='36' rx='14' ry='6' fill='#6ee7b7' transform='rotate(25 188 36)'/><text x='170' y='103' text-anchor='middle' fill='#fde047' font-size='11' font-weight='bold'>Vigorous Growth • Deep Roots</text></svg>",
-                root_note: "Vigor (शक्ति/स्फूर्ति) | Per (पूरा) + Sist (ठहरना)",
-                hi: "पाँचवें वर्ष में उस पौधे ने **vigorous** गति से आसमान छू लिया, क्योंकि उसकी **persistent** मेहनत ने पहले ज़मीन के नीचे गहरी जड़ें बना ली थीं।",
-                en: "In the fifth year, the shoot surged upward with **vigorous** speed because his **persistent** labor had first built deep roots beneath the soil."
+                hi: "आसपास के राहगीर उसके धैर्य पर **skeptical** होकर हँसते थे और उसकी दिनचर्या को समय की बर्बादी बताते थे।",
+                en: "Passing villagers grew **skeptical** of his patience, laughed at him, and called his daily routine a waste of time."
+            },
+            {
+                hi: "फिर भी राघव भीतर से **resilient** बना रहा और बिना किसी शिकायत के अपनी **persistent** सेवा को निरंतर जारी रखा।",
+                en: "Nevertheless, Raghav stayed deeply **resilient** inside and continued his **persistent** care without a single complaint."
+            },
+            {
+                hi: "पाँचवें वर्ष की पहली वर्षा में उस बांस ने **vigorous** गति से आसमान छू लिया, क्योंकि उसकी गहरी जड़ें पहले ही मज़बूत हो चुकी थीं।",
+                en: "With the first rain of the fifth year, the bamboo surged skyward with **vigorous** speed because its deep roots had already grown strong."
             }
         ],
         extracted: [
@@ -101,8 +107,8 @@ window.CURATED_MORAL_STORIES = [
             { word: "Dormant", level: "Medium", role: "Core", root: "Dorm [सोना/सुप्त]", hindi: "निष्क्रिय / सुप्त अवस्था में" },
             { word: "Skeptical", level: "Medium", role: "Antonym", root: "Skept [जाँचना/संदेह]", hindi: "संदेहशील / अविश्वासी" },
             { word: "Resilient", level: "Advanced", role: "Core", root: "Re [पुनः] + Sal [उछलना]", hindi: "कठिनाई से उबरने वाला / अडिग" },
-            { word: "Vigorous", level: "Medium", role: "Core", root: "Vigor [ऊर्जा/शक्ति]", hindi: "ऊर्जावान / तेज़" },
-            { word: "Persistent", level: "Medium", role: "Synonym", root: "Per [पूरा] + Sist [डटे रहना]", hindi: "निरंतर प्रयास करने वाला" }
+            { word: "Persistent", level: "Medium", role: "Synonym", root: "Per [पूरा] + Sist [डटे रहना]", hindi: "निरंतर प्रयास करने वाला" },
+            { word: "Vigorous", level: "Medium", role: "Core", root: "Vigor [ऊर्जा/शक्ति]", hindi: "ऊर्जावान / तेज़" }
         ]
     },
     {
@@ -113,22 +119,24 @@ window.CURATED_MORAL_STORIES = [
         moral_en: "Genuine curiosity and clear reasoning dispel any illusion.",
         scenes: [
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><circle cx='90' cy='38' r='16' fill='rgba(251,191,36,0.2)' stroke='#fbbf24' stroke-width='2'><animate attributeName='r' values='14;20;14' dur='2.5s' repeatCount='indefinite'/></circle><line x1='150' y1='78' x2='105' y2='46' stroke='#38bdf8' stroke-width='5' stroke-linecap='round'/><text x='245' y='48' text-anchor='middle' fill='#38bdf8' font-size='12' font-weight='bold'>दूरबीन और मीरा</text><text x='245' y='66' text-anchor='middle' fill='#94a3b8' font-size='10'>Observing Celestial Light</text></svg>",
-                root_note: "In (भीतर) + Quis (खोजना) | Ob (सामने) + Serv (देखना)",
-                hi: "रात्रि के आकाश को निहारते हुए **inquisitive** छात्रा मीरा ने अपनी दूरबीन से एक धुंधले तारे का **observe** किया, जो सामान्य आँखों से अस्पष्ट था।",
-                en: "Gazing at the night sky, **inquisitive** student Meera used her telescope to **observe** a faint star that appeared unclear to the naked eye."
+                hi: "शांत रात्रि में वेधशाला की छत पर बैठी **inquisitive** छात्रा मीरा अपनी दूरबीन से तारों की गति का गहन अध्ययन कर रही थी।",
+                en: "Sitting on the observatory roof on a quiet night, **inquisitive** student Meera was closely studying the motion of stars through her telescope."
             },
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><circle cx='115' cy='55' r='22' fill='none' stroke='#94a3b8' stroke-width='2' stroke-dasharray='4 4'/><text x='115' y='59' text-anchor='middle' fill='#94a3b8' font-size='11'>Vague</text><path d='M155,55 L195,55' stroke='#38bdf8' stroke-width='2.5'/><circle cx='235' cy='55' r='22' fill='rgba(56,189,248,0.2)' stroke='#38bdf8' stroke-width='2.5'/><text x='235' y='59' text-anchor='middle' fill='#38bdf8' font-size='11' font-weight='bold'>Lucid</text></svg>",
-                root_note: "Vag (भटकना/अस्पष्ट) vs Luc (प्रकाश/स्पष्ट)",
-                hi: "प्रारंभिक आंकड़े बेहद **vague** थे और लोगों में डर फैला रहे थे, किंतु मीरा ने शांत रहकर हर गणना को **lucid** और पारदर्शी बनाया।",
-                en: "The initial readings were quite **vague** and sparked fear among people, but Meera stayed calm and made every calculation **lucid** and clear."
+                hi: "अचानक उसने क्षितिज के पास एक असामान्य प्रकाश को **observe** किया, जिसे देखकर गाँव के लोगों में अजीब डर फैलने लगा।",
+                en: "Suddenly she began to **observe** an unusual glow near the horizon, which soon sparked strange fear among the villagers."
             },
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><circle cx='170' cy='46' r='26' fill='rgba(56,189,248,0.18)' stroke='#38bdf8' stroke-width='2'><animate attributeName='r' values='24;30;24' dur='2.5s' repeatCount='indefinite'/></circle><text x='170' y='51' text-anchor='middle' fill='#fde047' font-size='14' font-weight='bold'>100% Verified</text><text x='170' y='92' text-anchor='middle' fill='#34d399' font-size='11' font-weight='bold'>तर्क और विज्ञान की विजय (Clarity Triumphs)</text></svg>",
-                root_note: "Ver (सत्य) + Fy (बनाना) | Dis (दूर) + Pel (धकेलना)",
-                hi: "उसकी सटीक रिपोर्ट ने सभी अफवाहों को **dispel** कर दिया और वैज्ञानिकों ने उसकी **astute** समझ को तुरंत **verify** किया।",
-                en: "Her accurate report helped **dispel** all rumors, and the scholars promptly moved to **verify** her **astute** findings."
+                hi: "पुरानी पुस्तकों में इस घटना के बारे में जानकारी बेहद **vague** थी, जिससे अफवाहों को और अधिक बल मिल रहा था।",
+                en: "Information about this phenomenon in old books was extremely **vague**, which gave even more fuel to the rumors."
+            },
+            {
+                hi: "मीरा ने रात भर गणना करके प्रत्येक तथ्य को **lucid** और सरल भाषा में लिखा, जिससे लोगों का संदेह तुरंत **dispel** हो गया।",
+                en: "Meera calculated all night and wrote every fact in **lucid**, simple terms, which immediately helped **dispel** everyone's doubts."
+            },
+            {
+                hi: "अंततः वरिष्ठ वैज्ञानिकों ने उसकी **astute** समझ की सराहना की और उसकी खोज को आधिकारिक रूप से **verify** किया।",
+                en: "Finally, senior astronomers praised her **astute** insight and officially moved to **verify** her discovery."
             }
         ],
         extracted: [
@@ -141,7 +149,7 @@ window.CURATED_MORAL_STORIES = [
             { word: "Verify", level: "Easy", role: "Core", root: "Ver [सत्य] + Fy [करना]", hindi: "सत्यापित करना / जाँचना" }
         ]
     },
-      {
+    {
         id: "story_05_bridge",
         title_hi: "दो गाँवों के बीच का सेतु",
         title_en: "The Bridge Between Two Villages",
@@ -149,22 +157,24 @@ window.CURATED_MORAL_STORIES = [
         moral_en: "Dialogue and cooperation can bridge any divide.",
         scenes: [
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><rect x='30' y='55' width='100' height='35' rx='4' fill='#1e293b' stroke='#475569'/><rect x='210' y='55' width='100' height='35' rx='4' fill='#1e293b' stroke='#475569'/><path d='M135,85 Q170,65 205,85' fill='none' stroke='#38bdf8' stroke-width='3'><animate attributeName='stroke-opacity' values='0.4;1;0.4' dur='2s' repeatCount='indefinite'/></path><text x='170' y='35' text-anchor='middle' fill='#fb7185' font-size='12' font-weight='bold'>नदी और पुराना मतभेद</text></svg>",
-                root_note: "Dis (अलग) + Cord (हृदय) | Med (बीच) + Ate (करना)",
-                hi: "नदी के दोनों किनारों पर बसे दो गाँवों के बीच वर्षों से **discord** बना हुआ था, जिसे समाप्त करने के लिए शिक्षक अर्जुन ने **mediate** करने का निर्णय लिया।",
-                en: "For years, bitter **discord** existed between two villages across a river, until teacher Arjun decided to **mediate** and resolve the rift."
+                hi: "पहाड़ी नदी के दोनों किनारों पर बसे दो पड़ोसी गाँवों के बीच जल बँटवारे को लेकर वर्षों से गहरा **discord** बना हुआ था।",
+                en: "Between two neighboring villages across a mountain river, bitter **discord** over water sharing had persisted for years."
             },
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><circle cx='115' cy='55' r='22' fill='rgba(251,113,133,0.18)' stroke='#fb7185' stroke-width='2'/><text x='115' y='59' text-anchor='middle' fill='#fb7185' font-size='11' font-weight='bold'>Hostile</text><path d='M150,55 L190,55' stroke='#38bdf8' stroke-width='2.5'/><circle cx='225' cy='55' r='22' fill='rgba(52,211,153,0.2)' stroke='#34d399' stroke-width='2.5'><animate attributeName='r' values='20;25;20' dur='2.5s' repeatCount='indefinite'/></circle><text x='225' y='59' text-anchor='middle' fill='#34d399' font-size='11' font-weight='bold'>Amicable</text></svg>",
-                root_note: "Host (शत्रुता) vs Amic (मित्रता) | Eloqu (बोलना)",
-                hi: "शुरुआत में दोनों पक्ष बेहद **hostile** थे, पर अर्जुन की शांत और **eloquent** बातों ने माहौल को **amicable** और सौहार्दपूर्ण बना दिया।",
-                en: "At first both sides were deeply **hostile**, yet Arjun's calm and **eloquent** words turned the atmosphere **amicable** and warm."
+                hi: "इस पुराने विवाद को समाप्त करने के लिए अनुभवी शिक्षक अर्जुन ने दोनों पंचायतों के बीच **mediate** करने का साहसिक कदम उठाया।",
+                en: "To end this long-standing dispute, experienced teacher Arjun took the courageous step to **mediate** between both councils."
             },
             {
-                svg: "<svg viewBox='0 0 340 110' width='100%' height='110'><rect width='340' height='110' rx='10' fill='#0f172a'/><rect x='30' y='60' width='90' height='30' rx='4' fill='#1e293b' stroke='#34d399'/><rect x='220' y='60' width='90' height='30' rx='4' fill='#1e293b' stroke='#34d399'/><rect x='115' y='56' width='110' height='10' rx='3' fill='#fbbf24'><animate attributeName='opacity' values='0.7;1;0.7' dur='2s' repeatCount='indefinite'/></rect><text x='170' y='35' text-anchor='middle' fill='#fde047' font-size='12' font-weight='bold'>एकता का सेतु (Cohesive Unity)</text></svg>",
-                root_note: "Co (साथ) + Hes (चिपकना/जुड़ना) | Col (साथ) + Labor (श्रम)",
-                hi: "दोनों गाँवों ने मिलकर **collaborate** किया और एक मज़बूत लकड़ी का पुल बनाया, जो आज उनके **cohesive** समाज की जीवंत मिसाल है।",
-                en: "Both villages chose to **collaborate** and built a sturdy wooden bridge that stands today as a symbol of their **cohesive** community."
+                hi: "सभा की शुरुआत में दोनों पक्ष एक-दूसरे के प्रति बेहद **hostile** थे और कोई भी झुकने को तैयार नहीं दिख रहा था।",
+                en: "At the start of the assembly, both sides were deeply **hostile** toward each other and neither seemed willing to yield."
+            },
+            {
+                hi: "किंतु अर्जुन के शांत और **eloquent** संवाद ने क्रोध को पिघला दिया और पूरे वातावरण को **amicable** बना दिया।",
+                en: "Yet Arjun's calm and **eloquent** dialogue melted their anger and transformed the entire atmosphere into an **amicable** one."
+            },
+            {
+                hi: "अगले ही सप्ताह दोनों गाँवों ने मिलकर **collaborate** किया और नदी पर एक सुंदर सेतु बनाया, जो उनके **cohesive** भविष्य का प्रतीक बना।",
+                en: "The very next week both villages chose to **collaborate** and built a sturdy bridge over the river, becoming a symbol of their **cohesive** future."
             }
         ],
         extracted: [
