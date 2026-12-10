@@ -8,17 +8,13 @@
         return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
-    function getHindiPhonetic(word) {
+    function getSyllablePron(word) {
         const w = (word || '').trim();
-        if (!w) return '';
+        if (!w || w.indexOf('/') !== -1 || w.indexOf(' ') !== -1) return '';
         return w.toLowerCase()
-            .replace(/tion/g, 'शन').replace(/sion/g, 'ज़न').replace(/ph/g, 'फ़').replace(/th/g, 'थ')
-            .replace(/sh/g, 'श').replace(/ch/g, 'च').replace(/qu/g, 'क्व')
-            .replace(/a/g, 'ए').replace(/e/g, 'इ').replace(/i/g, 'इ').replace(/o/g, 'ओ').replace(/u/g, 'अ')
-            .replace(/b/g, 'ब').replace(/c/g, 'क').replace(/d/g, 'ड').replace(/f/g, 'फ़').replace(/g/g, 'ग')
-            .replace(/h/g, 'ह').replace(/j/g, 'ज').replace(/k/g, 'क').replace(/l/g, 'ल').replace(/m/g, 'म')
-            .replace(/n/g, 'न').replace(/p/g, 'प').replace(/r/g, 'र').replace(/s/g, 'स').replace(/t/g, 'ट')
-            .replace(/v/g, 'व').replace(/w/g, 'व').replace(/x/g, 'क्स').replace(/y/g, 'य').replace(/z/g, 'ज़');
+            .replace(/([^aeiouy]{1,2})([aeiouy]+[^aeiouy]{1,2})(?=[aeiouy])/g, '$1$2-')
+            .replace(/([aeiouy])([^aeiouy][aeiouy])/g, '$1-$2')
+            .replace(/--+/g, '-');
     }
 
     function mountSmartCardsUI() {
@@ -59,7 +55,7 @@
             return;
         }
         const item = deckCards[cardIdx % deckCards.length];
-        const pronText = item.pron || getHindiPhonetic(item.front);
+        const pronText = item.pron || getSyllablePron(item.front);
         const lvlBadge = item.level ? '<span style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.4); padding:2px 9px; border-radius:12px; font-size:11px; font-weight:bold;">' + esc(item.level) + '</span>' : '';
 
         if (!isFlipped) {
@@ -70,7 +66,7 @@
                     '<span style="color:#94a3b8; font-size:11.5px;">Meaning देखने के लिए कार्ड पर क्लिक करें</span>' +
                 '</div>' +
                 '<div style="font-size:32px; font-weight:800; color:#ffffff; letter-spacing:0.5px;">' + esc(item.front) + '</div>' +
-                (pronText ? '<div style="color:#38bdf8; font-size:14px; margin-top:8px;">🗣️ उच्चारण: <strong>' + esc(pronText) + '</strong></div>' : '') +
+                (pronText ? '<div style="color:#38bdf8; font-size:14px; margin-top:8px;">🗣️ Pronunciation: <strong>' + esc(pronText) + '</strong></div>' : '') +
                 (item.hint ? '<div style="color:#a5b4fc; font-size:12.5px; margin-top:6px;">🌱 Root Hint: ' + esc(item.hint) + '</div>' : '');
         } else {
             box.style.background = 'linear-gradient(135deg,#064e3b,#0f172a)';
@@ -152,15 +148,16 @@
         if (!append && box) box.innerHTML = '<span style="color:#38bdf8;">⏳ Main Dictionary से नए words लोड हो रहे हैं...</span>';
         try {
             const res = await fetch('/api/level_tracks');
-            const data = await res.json();
+            const raw = await res.json();
+            const src = raw.tracks ? raw.tracks : raw;
             const merged = [];
             ['easy', 'medium', 'advanced'].forEach(function(lvlKey) {
                 const label = lvlKey === 'easy' ? 'Easy' : lvlKey === 'medium' ? 'Medium' : 'Advanced';
-                (data[lvlKey] || []).forEach(function(wObj) {
+                (src[lvlKey] || []).forEach(function(wObj) {
                     merged.push({
                         front: wObj.word,
                         level: label,
-                        pron: getHindiPhonetic(wObj.word),
+                        pron: getSyllablePron(wObj.word),
                         hindi: wObj.meaning || wObj.definition || '',
                         englishDef: wObj.definition || '',
                         root: wObj.roots || '',
@@ -173,9 +170,11 @@
             if (merged.length) {
                 if (append) { deckCards = deckCards.concat(merged); }
                 else { deckCards = merged; cardIdx = 0; isFlipped = false; renderCurrentSmartCard(); }
+            } else if (!append && box) {
+                box.innerHTML = '<span style="color:#fb7185;">Main Dictionary से अभी डेटा नहीं मिला—कृपया पुनः क्लिक करें।</span>';
             }
         } catch (e) {
-            if (!append) loadSmartDeck('roots');
+            if (!append && box) box.innerHTML = '<span style="color:#fb7185;">नेटवर्क त्रुटि—कृपया पुनः प्रयास करें।</span>';
         }
     }
 
@@ -196,16 +195,17 @@
             return;
         }
         if (mode === 'roots') {
-            const list = (typeof ROOTS_LIBRARY !== 'undefined') ? ROOTS_LIBRARY : [];
+            const list = (typeof ROOTS_DATA !== 'undefined') ? ROOTS_DATA : ((typeof ROOTS_LIBRARY !== 'undefined') ? ROOTS_LIBRARY : []);
             deckCards = list.map(function(r) {
-                const exWord = (r.examples && r.examples[0]) ? r.examples[0] : '';
+                const exList = r.examples || r.words || [];
+                const exWord = exList[0] || '';
                 return {
                     front: r.root,
                     level: 'Root Word',
                     pron: '',
                     hindi: r.meaning,
                     root: r.root + ' (' + r.meaning + ')',
-                    example: r.examples ? ('Words: ' + r.examples.join(', ')) : '',
+                    example: exList.length ? ('Words: ' + exList.join(', ')) : '',
                     hint: exWord ? ('Example: ' + exWord) : ''
                 };
             });
@@ -217,7 +217,7 @@
                     allW.push({
                         front: w.word,
                         level: w.level || 'Story',
-                        pron: getHindiPhonetic(w.word),
+                        pron: getSyllablePron(w.word),
                         hindi: w.hindi,
                         root: w.root,
                         syn: w.role === 'Synonym' ? 'Synonym' : '',
@@ -233,7 +233,7 @@
                 return {
                     front: s.word,
                     level: 'Saved',
-                    pron: getHindiPhonetic(s.word),
+                    pron: getSyllablePron(s.word),
                     hindi: s.hindi,
                     example: s.personalSentence || ''
                 };
