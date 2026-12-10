@@ -266,7 +266,8 @@
     window.speakSmartQuizExplanation = function() {
         if (!currentQ || !currentQ.detail) return;
         const d = currentQ.detail;
-        const clean = function(s) {
+
+        const stripVisualTags = function(s) {
             return String(s || '')
                 .replace(/\([^)]*\)/g, '')
                 .replace(/\[[^\]]*\]/g, '')
@@ -274,21 +275,23 @@
                 .replace(/\s+/g, ' ')
                 .trim();
         };
-        const clips = [
-            { text: clean(d.title), pause: 180 },
-            { text: clean(d.word1), pause: 180 },
-            { text: clean(d.word2), pause: 180 },
-            { text: clean(d.exEn), pause: 180 },
-            { text: clean(d.exHi), pause: 120 }
-        ].filter(function(c) { return c.text.length > 0; });
 
-        if (typeof stopAllAudio === 'function') stopAllAudio();
-        if (typeof playTeacherClips === 'function') {
-            playTeacherClips(clips);
-        } else if (typeof speakPlainText === 'function') {
-            speakPlainText(clips.map(function(c) { return c.text; }).join('. '));
-        }
+        const mainTitle = stripVisualTags(d.title);
+        const partOne = stripVisualTags(d.word1);
+        const partTwo = stripVisualTags(d.word2);
+
+        let clips = [
+            { text: "आइए इसे विस्तार से समझते हैं", pause: 400 }
+        ];
+        if (mainTitle) clips.push({ text: mainTitle, pause: 600 });
+        if (partOne) clips.push({ text: "पहला मुख्य बिंदु है, " + partOne, pause: 600 });
+        if (partTwo) clips.push({ text: "दूसरा मुख्य बिंदु है, " + partTwo, pause: 600 });
+        if (d.exEn) clips.push({ text: "उदाहरण वाक्य है, " + d.exEn, pause: 600 });
+        if (d.exHi) clips.push({ text: "जिसका हिंदी अर्थ है, " + d.exHi, pause: 0 });
+
+        playTeacherClips(clips);
     };
+
     mountSmartQuizUI();
     window.nextSmartQuizQuestion();
 })();
