@@ -3,18 +3,33 @@
     let cardIdx = 0;
     let isFlipped = false;
     let currentDeckMode = 'dictionary';
+    let dictRootCursor = 0;
+
+    const DICT_SEED_ROOTS = [
+        'BENE', 'CHRON', 'THERM', 'SPECT', 'PORT', 'VOC', 'GRAPH', 'LOG', 'CRED', 'DICT',
+        'SCRIB', 'VID', 'AUD', 'BIO', 'GEO', 'HYDRO', 'PHON', 'TELE', 'AUTO', 'PATH'
+    ];
+
+    const HINDI_PRON_MAP = {
+        intricate: 'इंट्रिकेट', persevere: 'पर्सिवियर', fragile: 'फ्रैजाइल', hasty: 'हेस्टी',
+        meticulous: 'मेटिकुलस', harmony: 'हार्मनी', exemplary: 'एग्ज़ेम्पलरी', benevolent: 'बेनेवोलेंट',
+        integrity: 'इंटेग्रिटी', deceit: 'डिसीट', candor: 'कैंडर', grateful: 'ग्रेटफुल',
+        credible: 'क्रेडिबल', diligent: 'डिलिजेंट', dormant: 'डॉर्मंट', skeptical: 'स्केप्टिकल',
+        resilient: 'रेज़िलिएंट', persistent: 'पर्सिस्टेंट', vigorous: 'विगरस', inquisitive: 'इनक्विज़िटिव',
+        observe: 'ऑब्ज़र्व', vague: 'वेग', lucid: 'लूसिड', dispel: 'डिस्पेल',
+        astute: 'अस्ट्यूट', verify: 'वेरिफाई', discord: 'डिस्कॉर्ड', mediate: 'मीडिएट',
+        hostile: 'हॉस्टाइल', eloquent: 'एलोकेंट', amicable: 'एमिकेबल', collaborate: 'कोलैबोरेट',
+        cohesive: 'कोहीसिव', thermometer: 'थर्मोमीटर'
+    };
 
     function esc(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
-    function getSyllablePron(word) {
-        const w = (word || '').trim();
-        if (!w || w.indexOf('/') !== -1 || w.indexOf(' ') !== -1) return '';
-        return w.toLowerCase()
-            .replace(/([^aeiouy]{1,2})([aeiouy]+[^aeiouy]{1,2})(?=[aeiouy])/g, '$1$2-')
-            .replace(/([aeiouy])([^aeiouy][aeiouy])/g, '$1-$2')
-            .replace(/--+/g, '-');
+    function getCleanHindiPron(word, explicitPron) {
+        if (explicitPron && explicitPron.indexOf('-') === -1) return explicitPron;
+        const low = (word || '').trim().toLowerCase();
+        return HINDI_PRON_MAP[low] || '';
     }
 
     function mountSmartCardsUI() {
@@ -27,7 +42,7 @@
             '<div class="word-top" style="gap:10px;">' +
                 '<div>' +
                     '<h3 style="color:#34d399;">3. 🃏 Smart Flashcards</h3>' +
-                    '<p style="font-size:12px; color:#94a3b8; margin-top:2px;">Pronunciation, Root Word, Synonym-Antonym और आसान Example के साथ अभ्यास करें।</p>' +
+                    '<p style="font-size:12px; color:#94a3b8; margin-top:2px;">सही उच्चारण, Root Word, Synonym-Antonym और Example के साथ अभ्यास करें।</p>' +
                 '</div>' +
                 '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
                     '<button id="deckBtn-dictionary" onclick="loadSmartDeck(\'dictionary\')" class="step-tab active">📚 Main Dictionary</button>' +
@@ -55,7 +70,7 @@
             return;
         }
         const item = deckCards[cardIdx % deckCards.length];
-        const pronText = item.pron || getSyllablePron(item.front);
+        const pronText = getCleanHindiPron(item.front, item.pron);
         const lvlBadge = item.level ? '<span style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.4); padding:2px 9px; border-radius:12px; font-size:11px; font-weight:bold;">' + esc(item.level) + '</span>' : '';
 
         if (!isFlipped) {
@@ -66,7 +81,7 @@
                     '<span style="color:#94a3b8; font-size:11.5px;">Meaning देखने के लिए कार्ड पर क्लिक करें</span>' +
                 '</div>' +
                 '<div style="font-size:32px; font-weight:800; color:#ffffff; letter-spacing:0.5px;">' + esc(item.front) + '</div>' +
-                (pronText ? '<div style="color:#38bdf8; font-size:14px; margin-top:8px;">🗣️ Pronunciation: <strong>' + esc(pronText) + '</strong></div>' : '') +
+                (pronText ? '<div style="color:#38bdf8; font-size:16px; margin-top:8px;">🗣️ उच्चारण: <strong>(' + esc(pronText) + ')</strong></div>' : '') +
                 (item.hint ? '<div style="color:#a5b4fc; font-size:12.5px; margin-top:6px;">🌱 Root Hint: ' + esc(item.hint) + '</div>' : '');
         } else {
             box.style.background = 'linear-gradient(135deg,#064e3b,#0f172a)';
@@ -75,7 +90,7 @@
                 '<div style="width:100%; max-width:640px; text-align:left; display:flex; flex-direction:column; gap:8px;">' +
                     '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.12); padding-bottom:6px; flex-wrap:wrap; gap:6px;">' +
                         '<div><strong style="color:#fde047; font-size:20px;">' + esc(item.front) + '</strong>' +
-                        (pronText ? ' <span style="color:#7dd3fc; font-size:13px;">(' + esc(pronText) + ')</span>' : '') + '</div>' +
+                        (pronText ? ' <span style="color:#7dd3fc; font-size:14px;">(' + esc(pronText) + ')</span>' : '') + '</div>' +
                         lvlBadge +
                     '</div>' +
                     '<div style="color:#ffffff; font-size:15.5px; font-weight:600;">🇮🇳 Meaning: <span style="color:#6ee7b7;">' + esc(item.hindi || item.meaning) + '</span></div>' +
@@ -145,41 +160,49 @@
 
     async function fetchDictionaryBatchForCards(append) {
         const box = document.getElementById('smartFlashcardBox');
-        if (!append && box) box.innerHTML = '<span style="color:#38bdf8;">⏳ Main Dictionary से नए words लोड हो रहे हैं...</span>';
+        if (!append && box) box.innerHTML = '<span style="color:#38bdf8;">⏳ Main Dictionary से words लोड हो रहे हैं...</span>';
+        const rootSeed = DICT_SEED_ROOTS[dictRootCursor % DICT_SEED_ROOTS.length];
+        dictRootCursor++;
         try {
-            const res = await fetch('/api/level_tracks', {
+            const res = await fetch('/api/root_words', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({})
+                body: JSON.stringify({ root: rootSeed, meaning: '' })
             });
-            const raw = await res.json();
-            const src = raw.tracks ? raw.tracks : raw;
-            const merged = [];
-            ['easy', 'medium', 'advanced'].forEach(function(lvlKey) {
-                const label = lvlKey === 'easy' ? 'Easy' : lvlKey === 'medium' ? 'Medium' : 'Advanced';
-                (src[lvlKey] || []).forEach(function(wObj) {
-                    merged.push({
-                        front: wObj.word,
-                        level: label,
-                        pron: getSyllablePron(wObj.word),
-                        hindi: wObj.meaning || wObj.definition || '',
-                        englishDef: wObj.definition || '',
-                        root: wObj.roots || '',
-                        syn: wObj.synonym || '',
-                        ant: wObj.antonym || '',
-                        example: wObj.example || ''
-                    });
-                });
+            const data = await res.json();
+            const list = data.words || [];
+            const mapped = list.map(function(wObj) {
+                return {
+                    front: wObj.word,
+                    level: wObj.level || 'Dictionary',
+                    pron: wObj.hindi_pron || '',
+                    hindi: wObj.hindi || wObj.definition || '',
+                    englishDef: wObj.definition || '',
+                    root: wObj.roots || rootSeed,
+                    syn: wObj.synonym || '',
+                    ant: wObj.antonym || '',
+                    example: wObj.example || ''
+                };
             });
-            if (merged.length) {
-                if (append) { deckCards = deckCards.concat(merged); }
-                else { deckCards = merged; cardIdx = 0; isFlipped = false; renderCurrentSmartCard(); }
-            } else if (!append && box) {
-                box.innerHTML = '<span style="color:#fb7185;">Main Dictionary से अभी डेटा नहीं मिला—कृपया पुनः क्लिक करें।</span>';
+            if (mapped.length) {
+                if (append) { deckCards = deckCards.concat(mapped); }
+                else { deckCards = mapped; cardIdx = 0; isFlipped = false; renderCurrentSmartCard(); }
             }
         } catch (e) {
-            if (!append && box) box.innerHTML = '<span style="color:#fb7185;">नेटवर्क त्रुटि—कृपया पुनः प्रयास करें।</span>';
+            if (!append && box) box.innerHTML = '<span style="color:#fb7185;">Main Dictionary लोड नहीं हो सकी—कृपया पुनः क्लिक करें।</span>';
         }
+    }
+
+    function detectRootsArray() {
+        if (typeof ROOTS_DATA !== 'undefined' && Array.isArray(ROOTS_DATA)) return ROOTS_DATA;
+        if (typeof ROOTS_LIBRARY !== 'undefined' && Array.isArray(ROOTS_LIBRARY)) return ROOTS_LIBRARY;
+        if (typeof ALL_ROOTS !== 'undefined' && Array.isArray(ALL_ROOTS)) return ALL_ROOTS;
+        const keys = Object.keys(window);
+        for (let i = 0; i < keys.length; i++) {
+            const val = window[keys[i]];
+            if (Array.isArray(val) && val.length > 100 && val[0] && val[0].root && val[0].meaning) return val;
+        }
+        return [];
     }
 
     window.loadSmartDeck = function(mode) {
@@ -199,7 +222,7 @@
             return;
         }
         if (mode === 'roots') {
-            const list = (typeof ROOTS_DATA !== 'undefined') ? ROOTS_DATA : ((typeof ROOTS_LIBRARY !== 'undefined') ? ROOTS_LIBRARY : []);
+            const list = detectRootsArray();
             deckCards = list.map(function(r) {
                 const exList = r.examples || r.words || [];
                 const exWord = exList[0] || '';
@@ -221,7 +244,7 @@
                     allW.push({
                         front: w.word,
                         level: w.level || 'Story',
-                        pron: getSyllablePron(w.word),
+                        pron: HINDI_PRON_MAP[(w.word || '').toLowerCase()] || '',
                         hindi: w.hindi,
                         root: w.root,
                         syn: w.role === 'Synonym' ? 'Synonym' : '',
@@ -237,7 +260,7 @@
                 return {
                     front: s.word,
                     level: 'Saved',
-                    pron: getSyllablePron(s.word),
+                    pron: HINDI_PRON_MAP[(s.word || '').toLowerCase()] || '',
                     hindi: s.hindi,
                     example: s.personalSentence || ''
                 };
