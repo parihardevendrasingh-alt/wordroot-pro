@@ -193,6 +193,7 @@
     };
 
     window.nextSmartQuizQuestion = function() {
+        if (typeof stopAllAudio === 'function') stopAllAudio();
         answered = false;
         const expBox = document.getElementById('smartQExplanation');
         if (expBox) expBox.style.display = 'none';
@@ -242,7 +243,10 @@
             expBox.innerHTML =
                 '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:6px; margin-bottom:8px; gap:8px;">' +
                     '<strong style="color:#fde047; font-size:15px;">💡 संपूर्ण व्याख्या: ' + esc(d.title || '') + '</strong>' +
-                    '<button onclick="speakSmartQuizExplanation()" class="mini-spk" style="padding:4px 10px; border-radius:14px;">🔊 व्याख्या सुनें</button>' +
+                                    '<div style="display:flex; gap:6px; align-items:center;">' +
+                        '<button onclick="speakSmartQuizExplanation()" class="mini-spk" style="padding:4px 10px; border-radius:14px;">🔊 व्याख्या सुनें</button>' +
+                        '<button onclick="if(typeof stopAllAudio===\'function\') stopAllAudio();" class="btn-del" style="padding:4px 10px; border-radius:14px; font-size:12px;">⏹️ Stop</button>' +
+                    '</div>' +
                 '</div>' +
                 '<div style="color:#e2e8f0; font-size:13.5px; margin-bottom:5px;">🔹 ' + esc(d.word1 || '') + '</div>' +
                 '<div style="color:#cbd5e1; font-size:13.5px; margin-bottom:7px;">🔹 ' + esc(d.word2 || '') + '</div>' +
@@ -262,11 +266,29 @@
     window.speakSmartQuizExplanation = function() {
         if (!currentQ || !currentQ.detail) return;
         const d = currentQ.detail;
-        const full = d.title + '. ' + d.word1 + '. ' + d.word2 + '. ' + d.exEn;
-        if (typeof playTeacherClips === 'function') playTeacherClips([{ text: full, pause: 400 }]);
-        else if (typeof speakPlainText === 'function') speakPlainText(full);
-    };
+        const clean = function(s) {
+            return String(s || '')
+                .replace(/\([^)]*\)/g, '')
+                .replace(/\[[^\]]*\]/g, '')
+                .replace(/[\/|=—–\-:•🔹💡💬📝]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        };
+        const clips = [
+            { text: clean(d.title), pause: 180 },
+            { text: clean(d.word1), pause: 180 },
+            { text: clean(d.word2), pause: 180 },
+            { text: clean(d.exEn), pause: 180 },
+            { text: clean(d.exHi), pause: 120 }
+        ].filter(function(c) { return c.text.length > 0; });
 
+        if (typeof stopAllAudio === 'function') stopAllAudio();
+        if (typeof playTeacherClips === 'function') {
+            playTeacherClips(clips);
+        } else if (typeof speakPlainText === 'function') {
+            speakPlainText(clips.map(function(c) { return c.text; }).join('. '));
+        }
+    };
     mountSmartQuizUI();
     window.nextSmartQuizQuestion();
 })();
