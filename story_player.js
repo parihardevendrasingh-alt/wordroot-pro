@@ -151,7 +151,9 @@
     }
     window.renderWordSpotlight = function(activeItem, trailItems, sceneIdx) {
         const s = storyScenes[sceneIdx] || storyScenes[0];
-        document.getElementById('visualStoryStage').style.display = 'block';
+        const stage = document.getElementById('visualStoryStage');
+        stage.style.display = 'block';
+        stage.style.minHeight = '230px';
         if (currentMeta) {
             document.getElementById('storyTitleHeader').innerText = '📜 ' + (currentMeta.title_hi || '') + ' (' + (currentMeta.title_en || '') + ')';
         }
@@ -164,7 +166,7 @@
             const lvl = activeItem.level ? '<span style="font-size:10px; color:#fbbf24; background:rgba(245,158,11,0.18); padding:2px 7px; border-radius:8px;">' + esc(activeItem.level) + '</span>' : '';
             const wAttr = esc(activeItem.word);
             activeHtml =
-                '<div style="flex:2; min-width:260px; background:#0f172a; border:2px solid ' + bColor + '; border-radius:12px; padding:12px; display:flex; align-items:center; gap:12px; box-shadow:0 4px 20px rgba(0,0,0,0.4);">' +
+                '<div style="flex:1.1; min-width:260px; background:#0f172a; border:2px solid ' + bColor + '; border-radius:12px; padding:12px; display:flex; align-items:center; gap:12px; box-shadow:0 4px 20px rgba(0,0,0,0.4);">' +
                     getWordVisualCardSVG(activeItem.word, activeItem.role) +
                     '<div style="flex:1;">' +
                         '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
@@ -178,22 +180,22 @@
                 '</div>';
         }
 
-        let trailHtml = '';
-        if (trailItems && trailItems.length) {
-            trailHtml =
-                '<div style="flex:1; min-width:190px; background:rgba(15,23,42,0.75); border:1px solid #334155; border-radius:12px; padding:10px;">' +
-                    '<div style="font-size:10.5px; color:#94a3b8; font-weight:bold; margin-bottom:6px; text-transform:uppercase;">🔗 पिछली स्मृति-कड़ी (Previous Words)</div>' +
-                    '<div style="display:flex; flex-direction:column; gap:5px; max-height:115px; overflow-y:auto;">' +
-                        trailItems.slice().reverse().map(function(t) {
+        const trailList = (trailItems || []);
+        const trailHtml =
+            '<div style="flex:1.2; min-width:250px; background:rgba(15,23,42,0.75); border:1px solid #334155; border-radius:12px; padding:10px; display:flex; flex-direction:column; justify-content:center;">' +
+                '<div style="font-size:10.5px; color:#94a3b8; font-weight:bold; margin-bottom:6px; text-transform:uppercase;">🔗 पिछली स्मृति-कड़ी (Previous Words)</div>' +
+                (trailList.length
+                    ? '<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(155px, 1fr)); gap:6px;">' +
+                        trailList.map(function(t) {
                             const wAttr = esc(t.word);
-                            return '<div data-word="' + wAttr + '" onclick="showStoryWordInfo(this.getAttribute(\'data-word\'))" style="background:#1e293b; border-left:3px solid #6366f1; padding:4px 8px; border-radius:6px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
+                            return '<div data-word="' + wAttr + '" onclick="showStoryWordInfo(this.getAttribute(\'data-word\'))" style="background:#1e293b; border-left:3px solid #6366f1; padding:5px 8px; border-radius:6px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
                                 '<strong style="color:#e2e8f0; font-size:12px; text-transform:capitalize;">' + esc(t.word) + '</strong>' +
                                 '<span style="color:#94a3b8; font-size:11px; text-align:right;">' + esc((t.hindi || '').split('/')[0]) + '</span>' +
                             '</div>';
                         }).join('') +
-                    '</div>' +
-                '</div>';
-        }
+                      '</div>'
+                    : '<div style="color:#64748b; font-size:12px; padding:8px 0;">जैसे-जैसे कहानी आगे बढ़ेगी, पिछले शब्द यहाँ क्रम से जुड़ते जाएंगे...</div>') +
+            '</div>';
 
         document.getElementById('sceneAnimatedCanvas').innerHTML =
             '<div style="display:flex; gap:12px; align-items:stretch; flex-wrap:wrap;">' + activeHtml + trailHtml + '</div>';
