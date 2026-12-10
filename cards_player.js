@@ -68,11 +68,18 @@
     async function enrichSingleCard(cardObj) {
         if (!cardObj || !cardObj.front || cardObj._enriched || cardObj._fetching) return;
         cardObj._fetching = true;
-        const prompt = 'For the English word "' + cardObj.front + '", return ONLY valid JSON with strictly separated synonym and antonym objects: ' +
-            '{"hindi_pron":"सही देवनागरी उच्चारण","hindi":"सटीक हिंदी अर्थ","roots":"सरल Hinglish में Root सूत्र",' +
-            '"synonym":{"word":"1 exact Synonym of ' + cardObj.front + '","pron":"उसी Synonym का देवनागरी उच्चारण","hindi":"उसी Synonym का हिंदी अर्थ"},' +
-            '"antonym":{"word":"1 exact Antonym of ' + cardObj.front + '","pron":"उसी Antonym का देवनागरी उच्चारण","hindi":"उसी Antonym का हिंदी अर्थ"},' +
-            '"example_en":"1 clear English sentence using ' + cardObj.front + '","example_hi":"उस पूरे वाक्य का सरल हिंदी अनुवाद"}';
+        const isRootItem = cardObj.level === 'Root Word';
+        const prompt = isRootItem
+            ? ('For the English Root/Prefix/Suffix "' + cardObj.front + '" (meaning: ' + (cardObj.hindi || '') + '), return ONLY valid JSON: ' +
+               '{"hindi_pron":"दोनों रूपों का सही देवनागरी उच्चारण जैसे एकर / एसर","hindi":"' + (cardObj.hindi || 'सटीक हिंदी अर्थ') + '","roots":"' + cardObj.front + ' — ' + (cardObj.hindi || '') + '",' +
+               '"synonym":{"word":"1 main example word using this root","pron":"उस शब्द का देवनागरी उच्चारण","hindi":"उस शब्द का हिंदी अर्थ"},' +
+               '"antonym":{"word":"2nd example word using this root","pron":"उस शब्द का देवनागरी उच्चारण","hindi":"उस शब्द का हिंदी अर्थ"},' +
+               '"example_en":"1 clear English sentence using the first example word","example_hi":"उस वाक्य का सरल हिंदी अनुवाद"}')
+            : ('For the English word "' + cardObj.front + '", return ONLY valid JSON with strictly separated synonym and antonym objects: ' +
+               '{"hindi_pron":"सही देवनागरी उच्चारण","hindi":"सटीक हिंदी अर्थ","roots":"सरल Hinglish में Root सूत्र",' +
+               '"synonym":{"word":"1 exact Synonym of ' + cardObj.front + '","pron":"उसी Synonym का देवनागरी उच्चारण","hindi":"उसी Synonym का हिंदी अर्थ"},' +
+               '"antonym":{"word":"1 exact Antonym of ' + cardObj.front + '","pron":"उसी Antonym का देवनागरी उच्चारण","hindi":"उसी Antonym का हिंदी अर्थ"},' +
+               '"example_en":"1 clear English sentence using ' + cardObj.front + '","example_hi":"उस पूरे वाक्य का सरल हिंदी अनुवाद"}');
         try {
             const res = await fetch('/api/search', {
                 method: 'POST',
