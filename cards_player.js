@@ -147,7 +147,11 @@
         const box = document.getElementById('smartFlashcardBox');
         if (!append && box) box.innerHTML = '<span style="color:#38bdf8;">⏳ Main Dictionary से नए words लोड हो रहे हैं...</span>';
         try {
-            const res = await fetch('/api/level_tracks');
+            const res = await fetch('/api/level_tracks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            });
             const raw = await res.json();
             const src = raw.tracks ? raw.tracks : raw;
             const merged = [];
