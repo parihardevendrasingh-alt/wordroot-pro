@@ -294,4 +294,56 @@
     };
 
     window.renderRootLibrary('');
+    window.speakRootCleanTeacher = function(rootStr, meanStr, exStr, explicitPron) {
+        const cache = getLibCache();
+        const parts = String(rootStr || '').split('/').map(function(p) { return p.replace(/-/g, '').trim(); }).filter(Boolean);
+        let spokenNames = [];
+        parts.forEach(function(p) {
+            let foundPron = explicitPron || '';
+            if (!foundPron) {
+                Object.keys(cache).forEach(function(k) {
+                    const arr = cache[k];
+                    if (Array.isArray(arr)) {
+                        arr.forEach(function(v) {
+                            if (v.form && v.form.replace(/-/g, '').trim().toLowerCase() === p.toLowerCase() && v.pron) {
+                                foundPron = v.pron;
+                            }
+                        });
+                    }
+                });
+            }
+            spokenNames.push(foundPron || p.toLowerCase());
+        });
+        const cleanMean = String(meanStr || '').split('(')[0].replace(/—/g, ' ').trim();
+        let clips = [];
+        if (spokenNames.length > 1) {
+            clips.push({ text: 'इस जड़ के दो रूप हैं, ' + spokenNames[0] + ' और ' + spokenNames[1], pause: 450 });
+        } else if (spokenNames.length === 1) {
+            clips.push({ text: spokenNames[0], pause: 400 });
+        }
+        if (cleanMean) clips.push({ text: 'जिसका अर्थ है ' + cleanMean, pause: 450 });
+        if (exStr) clips.push({ text: 'जैसे उदाहरण शब्द है, ' + exStr, pause: 0 });
+        if (typeof playTeacherClips === 'function') playTeacherClips(clips);
+    };
+
+    if (typeof window.exploreRoot === 'function') {
+        const origExplore = window.exploreRoot;
+        window.exploreRoot = async function(rootText) {
+            await origExplore(rootText);
+            const stem = String(rootText || '').replace(/-/g, '').trim().toLowerCase().slice(0, 3);
+            if (stem.length >= 3 && Array.isArray(currentFamilyWords)) {
+                const strictMatches = currentFamilyWords.filter(function(w) {
+                    const rStr = String(w.roots || '').toLowerCase();
+                    const wStr = String(w.word || '').toLowerCase();
+                    return rStr.indexOf(stem) !== -1 || wStr.indexOf(stem) === 0;
+                });
+                if (strictMatches.length) currentFamilyWords = strictMatches;
+            }
+            const famBody = document.getElementById('rootFamilyBody');
+            if (famBody && famBody.firstElementChild && famBody.firstElementChild.querySelector('.fam-lvl-btn')) {
+                famBody.firstElementChild.style.display = 'none';
+            }
+            if (typeof renderFamilyLevel === 'function') renderFamilyLevel('All');
+        };
+    }
 })();
