@@ -136,4 +136,162 @@
             }
         };
     }
+    let libSelectedLetter = 'ALL';
+    const LIB_CACHE_KEY = 'wordroot_lib_cache_v1';
+
+    function getLibCache() {
+        try { return JSON.parse(localStorage.getItem(LIB_CACHE_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function setLibCache(k, val) {
+        if (!k || !val) return;
+        const c = getLibCache();
+        c[k.toLowerCase()] = val;
+        try { localStorage.setItem(LIB_CACHE_KEY, JSON.stringify(c)); } catch (e) {}
+    }
+
+    function escLib(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    window.speakRootCleanTeacher = function(rootStr, meanStr, exStr) {
+        const parts = String(rootStr || '').split('/').map(function(p) { return p.replace(/-/g, '').trim(); }).filter(Boolean);
+        const cleanMean = String(meanStr || '').split('(')[0].replace(/—/g, ' ').trim();
+        let clips = [];
+        if (parts.length > 1) {
+            clips.push({ text: 'इस मूल जड़ के दो रूप हैं, ' + parts[0] + ' और ' + parts[1], pause: 450 });
+        } else if (parts.length === 1) {
+            clips.push({ text: parts[0], pause: 400 });
+        }
+        if (cleanMean) clips.push({ text: 'जिसका अर्थ है ' + cleanMean, pause: 450 });
+        if (exStr) clips.push({ text: 'जैसे उदाहरण शब्द है, ' + exStr, pause: 0 });
+        if (typeof playTeacherClips === 'function') playTeacherClips(clips);
+    };
+
+    async function enrichVisibleLibraryCards(items) {
+        const cache = getLibCache();
+        const missing = (items || []).slice(0, 8).filter(function(it) {
+            return it && it.root && !cache[it.root.toLowerCase()];
+        });
+        if (!missing.length) return;
+        const prompt = 'For each root/prefix/suffix item in ' + JSON.stringify(missing.map(function(m) { return { key: m.root, mean: m.meaning, ex: m.ex }; })) +
+            ', return ONLY a valid JSON array without markdown: [{"key":"exact key","variants":[{"form":"CANT","pron":"कैंट","meaning":"गाना या गुनगुनाना (To sing)","examples":[{"word":"Cantata","pron":"कैंटाटा","hindi":"संगीत रचना"},{"word":"Incantation","pron":"इनकैंटेशन","hindi":"मंत्रोच्चार"}]}]}]';
+        try {
+            const res = await fetch('/api/search', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ word: missing[0].root, prompt: prompt })
+            });
+            const rData = await res.json();
+            const txt = rData && rData.candidates && rData.candidates[0] && rData.candidates[0].content && rData.candidates[0].content.parts[0].text;
+            if (!txt) return;
+            const clean = txt.split('```json').join('').split('```').join('').trim();
+            const arr = JSON.parse(clean);
+            if (Array.isArray(arr)) {
+                arr.forEach(function(entry) {
+                    if (entry && entry.key && Array.isArray(entry.variants)) {
+                        setLibCache(entry.key, entry.variants);
+                    }
+                });
+                const inp = document.getElementById('rootFilterInput');
+                window.renderRootLibrary(inp ? inp.value : '');
+            }
+        } catch (e) {}
+    }
+    window.setLibLetterFilter = function(ltr) {
+        libSelectedLetter = ltr;
+        document.querySelectorAll('.lib-az-btn').forEach(function(b) {
+            b.style.background = (b.getAttribute('data-ltr') === ltr) ? '#4f46e5' : '#0f172a';
+            b.style.color = (b.getAttribute('data-ltr') === ltr) ? '#ffffff' : '#94a3b8';
+        });
+        const inp = document.getElementById('rootFilterInput');
+        window.renderRootLibrary(inp ? inp.value : '');
+    };
+
+    function mountLibraryAZBar() {
+        const modalHeader = document.querySelector('#rootsModal .modal-header h3');
+        if (modalHeader) modalHeader.innerText = '📚 A-Z Master Library';
+        const filterInp = document.getElementById('rootFilterInput');
+        if (!filterInp || document.getElementById('libAZJumpBar')) return;
+        const bar = document.createElement('div');
+        bar.id = 'libAZJumpBar';
+        bar.style.cssText = 'display:flex; flex-wrap:wrap; gap:4px; margin-bottom:10px;';
+        const letters = ['ALL'].concat('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
+        bar.innerHTML = letters.map(function(l) {
+            const active = l === libSelectedLetter;
+            return '<button class="lib-az-btn" data-ltr="' + l + '" onclick="setLibLetterFilter(\'' + l + '\')" style="padding:3px 7px; font-size:11px; border-radius:6px; border:1px solid #334155; cursor:pointer; background:' + (active ? '#4f46e5' : '#0f172a') + '; color:' + (active ? '#ffffff' : '#94a3b8') + ';">' + (l === 'ALL' ? 'All' : l) + '</button>';
+        }).join('');
+        filterInp.parentElement.insertBefore(bar, filterInp.nextSibling);
+    }
+
+    window.renderRootLibrary = function(q) {
+        mountLibraryAZBar();
+        const query = (q || '').trim().toLowerCase();
+        const list = currentLibTab === 'prefixes' ? (typeof ALL_PREFIXES_DATA !== 'undefined' ? ALL_PREFIXES_DATA : [])
+            : currentLibTab === 'suffixes' ? (typeof ALL_SUFFIXES_DATA !== 'undefined' ? ALL_SUFFIXES_DATA : [])
+            : (typeof ALL_ROOTS_DATA !== 'undefined' ? ALL_ROOTS_DATA : []);
+
+        const filtered = list.filter(function(i) {
+            const cleanInitial = i.root.replace(/-/g, '').trim().toUpperCase().charAt(0);
+            const matchLetter = (libSelectedLetter === 'ALL') || (cleanInitial === libSelectedLetter);
+            const matchText = !query || i.root.toLowerCase().indexOf(query) !== -1 || i.meaning.toLowerCase().indexOf(query) !== -1 || i.ex.toLowerCase().indexOf(query) !== -1;
+            return matchLetter && matchText;
+        });
+
+        const listBox = document.getElementById('rootLibraryList');
+        if (!listBox) return;
+        if (!filtered.length) {
+            listBox.innerHTML = '<p style="color:#64748b; text-align:center; padding:15px;">कोई परिणाम नहीं मिला।</p>';
+            return;
+        }
+
+        const cache = getLibCache();
+        listBox.innerHTML = filtered.map(function(i) {
+            const variants = cache[i.root.toLowerCase()];
+            const safeRoot = escLib(i.root);
+            const safeMean = escLib(i.meaning);
+            const safeEx = escLib(i.ex);
+            const primarySeed = escLib(i.root.split('/')[0].replace(/-/g, '').trim());
+
+            let stackedHtml = '';
+            if (Array.isArray(variants) && variants.length) {
+                stackedHtml = variants.map(function(v) {
+                    const exChips = (v.examples || []).map(function(exObj) {
+                        const ew = escLib(exObj.word);
+                        return '<button class="chip" data-w="' + ew + '" onclick="quickSearch(this.getAttribute(\'data-w\'))" style="font-size:11.5px; padding:4px 9px;">' +
+                            '<strong>' + ew + '</strong> <span style="color:#38bdf8;">(' + escLib(exObj.pron) + ')</span> — <span style="color:#6ee7b7;">' + escLib(exObj.hindi) + '</span>' +
+                        '</button>';
+                    }).join('');
+                    return '<div style="background:#1e293b; border-left:3px solid #10b981; padding:7px 10px; border-radius:8px; margin-bottom:6px;">' +
+                        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">' +
+                            '<div><strong style="color:#fde047; font-size:14.5px;">' + escLib(v.form) + '</strong>' +
+                            (v.pron ? ' <span style="color:#38bdf8; font-size:13px;">(' + escLib(v.pron) + ')</span>' : '') +
+                            ' — <span style="color:#e2e8f0; font-size:13px;">' + escLib(v.meaning) + '</span></div>' +
+                            '<button class="mini-spk" data-r="' + escLib(v.form) + '" data-m="' + escLib(v.meaning) + '" onclick="speakRootCleanTeacher(this.getAttribute(\'data-r\'), this.getAttribute(\'data-m\'), \'\')">🔊</button>' +
+                        '</div>' +
+                        (exChips ? '<div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;">' + exChips + '</div>' : '') +
+                    '</div>';
+                }).join('');
+            } else {
+                const rawParts = i.root.split('/').map(function(p) { return p.trim(); }).filter(Boolean);
+                stackedHtml = rawParts.map(function(p) {
+                    return '<div style="background:#1e293b; border-left:3px solid #10b981; padding:6px 10px; border-radius:8px; margin-bottom:5px; display:flex; justify-content:space-between; align-items:center;">' +
+                        '<div><strong style="color:#fde047; font-size:14px;">' + escLib(p) + '</strong> — <span style="color:#cbd5e1; font-size:12.5px;">' + safeMean + '</span></div>' +
+                        '<button class="mini-spk" data-r="' + escLib(p) + '" data-m="' + safeMean + '" data-e="' + safeEx + '" onclick="speakRootCleanTeacher(this.getAttribute(\'data-r\'), this.getAttribute(\'data-m\'), this.getAttribute(\'data-e\'))">🔊</button>' +
+                    '</div>';
+                }).join('') +
+                '<div style="margin-top:4px;"><button class="chip" data-w="' + safeEx + '" onclick="quickSearch(this.getAttribute(\'data-w\'))">उदाहरण: <strong>' + safeEx + '</strong> का पूरा विश्लेषण ➔</button></div>';
+            }
+
+            return '<div style="background:#0f172a; border:1px solid #334155; border-radius:12px; padding:11px; margin-bottom:8px;">' +
+                stackedHtml +
+                '<div style="display:flex; justify-content:flex-end; margin-top:6px;">' +
+                    '<button class="step-tab" data-seed="' + primarySeed + '" onclick="closeModal(\'rootsModal\'); exploreRoot(this.getAttribute(\'data-seed\'))" style="font-size:11px; padding:4px 10px; color:#a5b4fc; border-color:#4f46e5;">🔗 पूरा शब्द-परिवार देखें</button>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+
+        enrichVisibleLibraryCards(filtered);
+    };
+
+    window.renderRootLibrary('');
 })();
