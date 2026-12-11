@@ -186,5 +186,88 @@ window.CURATED_MORAL_STORIES = [
             { word: "Collaborate", level: "Easy", role: "Core", root: "Col [साथ] + Labor [श्रम]", hindi: "मिलकर काम करना / सहयोग करना" },
             { word: "Cohesive", level: "Advanced", role: "Core", root: "Co [साथ] + Hes [जुड़ना]", hindi: "एकजुट / आपस में जुड़ा हुआ" }
         ]
+    },
+        {
+        id: "story_06_lighthouse",
+        title_hi: "पुराने प्रकाशस्तंभ की बंद डायरी",
+        title_en: "The Locked Diary of the Old Lighthouse",
+        moral_hi: "बारीकियों पर ध्यान देने वाली नज़र हर अनसुलझे रहस्य की परतें खोल देती है।",
+        moral_en: "An observant eye for detail unravels the layers of every unsolved mystery.",
+        scenes: [
+            {
+                hi: "समुद्री चट्टान पर बने एक **secluded** और वर्षों से बंद पड़े प्रकाशस्तंभ की मरम्मत के दौरान युवा वास्तुकार तारा को दीवार के पीछे एक गुप्त अलमारी मिली।",
+                en: "While renovating a **secluded** and long-abandoned lighthouse on a sea cliff, young architect Tara discovered a hidden cabinet behind a wall."
+            },
+            {
+                hi: "अलमारी के भीतर धूल से सनी चमड़े की एक डायरी रखी थी, जिसके पन्नों पर किसी अज्ञात रक्षक ने **cryptic** संकेतों और नक्शों से कुछ लिखा था।",
+                en: "Inside the cabinet lay a dust-covered leather diary, across whose pages an unknown keeper had written in **cryptic** symbols and sketches."
+            },
+            {
+                hi: "शुरुआत में वे रेखाचित्र किसी साधारण जहाज़ के मार्ग जैसे लगे, किंतु तारा को उन तारीखों के क्रम में एक अजीब **anomaly** दिखाई दी।",
+                en: "At first the drawings looked like ordinary shipping routes, yet Tara noticed a strange **anomaly** in the sequence of those dates."
+            },
+            {
+                hi: "अमावस्या की हर रात को प्रकाशस्तंभ की रोशनी समुद्र की ओर नहीं, बल्कि पीछे की पहाड़ी की तरफ़ मोड़ी जाती थी—जो नियमों का सीधा **breach** था।",
+                en: "Every new-moon night, the lighthouse beam had been turned not toward the sea, but toward the hill behind—a direct **breach** of protocol."
+            },
+            {
+                hi: "जिज्ञासावश तारा अगली रात उसी पहाड़ी की पुरानी गुफा तक पहुँची, जहाँ उसे सौ साल पहले तूफ़ान में डूबे एक जहाज़ के **relics** सुरक्षित रखे मिले।",
+                en: "Out of curiosity, Tara climbed to the old cave on that hill the next night, where she found **relics** from a ship lost in a storm a century ago."
+            },
+            {
+                hi: "डायरी के अंतिम पन्ने से स्पष्ट हुआ कि उस रक्षक ने लुटेरों से बचाने के लिए वह ऐतिहासिक खज़ाना छिपाया था ताकि सही समय पर उसे संग्रहालय को **bequeath** किया जा सके।",
+                en: "The final page revealed that the keeper had hidden the historic treasure to protect it from raiders so he could **bequeath** it to a museum at the right time."
+            }
+        ],
+        extracted: [
+            { word: "Secluded", level: "Medium", role: "Core", root: "Se [अलग] + Clud [बंद करना]", hindi: "एकांत / अलग-थलग" },
+            { word: "Cryptic", level: "Advanced", role: "Core", root: "Crypt [छिपा हुआ / गुप्त]", hindi: "रहस्यमय / गूढ़" },
+            { word: "Anomaly", level: "Advanced", role: "Core", root: "A [नहीं] + Homalos [समान]", hindi: "असामान्यता / विसंगति" },
+            { word: "Breach", level: "Medium", role: "Core", root: "Brecan [तोड़ना / उल्लंघन]", hindi: "उल्लंघन / दरार" },
+            { word: "Relics", level: "Medium", role: "Core", root: "Re [पीछे] + Linquere [छोड़ना]", hindi: "प्राचीन अवशेष / स्मृति-चिह्न" },
+            { word: "Bequeath", level: "Advanced", role: "Core", root: "Be [पूर्ण] + Cwethan [कहना/सौंपना]", hindi: "वसीयत में देना / विरासत सौंपना" }
+        ]
+    },
+        {
+        id: "story_07_royal_feast",
+        title_hi: "शाही दावत और चतुर चित्रकार",
+        title_en: "The Royal Feast and the Witty Painter",
+        moral_hi: "हाज़िरजवाबी और शांत बुद्धि बड़े से बड़े अहंकार को भी बिना कड़वाहट के हरा देती है।",
+        moral_en: "Quick wit and calm intelligence disarm even the greatest arrogance without bitterness.",
+        scenes: [
+            {
+                hi: "राजदरबार के एक **pompous** और घमंडी मंत्री को अपनी कला-समझ पर इतना अभिमान था कि वह हर कलाकार के काम में कोई न कोई दोष निकाल देता था।",
+                en: "A **pompous** and arrogant minister at the royal court prided himself so much on his art sense that he found fault in every artist's work."
+            },
+            {
+                hi: "एक दिन राजा ने नगर के **jovial** और हाज़िरजवाब चित्रकार गोपाल को मंत्री का एक भव्य चित्र बनाने का कार्य सौंपा।",
+                en: "One day the king commissioned Gopal, the town's **jovial** and quick-witted painter, to paint a grand portrait of the minister."
+            },
+            {
+                hi: "जब चित्र पूरा हुआ, तो मंत्री ने जानबूझकर **trivial** कमियाँ गिनाते हुए उसे अस्वीकार कर दिया ताकि उसे पुरस्कार न देना पड़े।",
+                en: "When the portrait was finished, the minister deliberately pointed out **trivial** flaws and rejected it so he would not have to pay the reward."
+            },
+            {
+                hi: "गोपाल ने बिना क्रोधित हुए एक **ingenious** युक्ति सोची और अगले दिन दरबार में एक खाली सुनहरा फ्रेम लाकर रख दिया।",
+                en: "Without losing his temper, Gopal devised an **ingenious** plan and brought an empty golden frame to the court the very next day."
+            },
+            {
+                hi: "जब मंत्री ने क्रोध में पूछा कि इसमें चित्र कहाँ है, तो गोपाल ने **deadpan** स्वर में कहा कि यह केवल उन्हीं बुद्धिमान लोगों को दिखता है जो सचमुच कला के पारखी हैं।",
+                en: "When the minister angrily asked where the painting was, Gopal replied in a **deadpan** voice that it was visible only to truly wise art connoisseurs."
+            },
+            {
+                hi: "अपनी मूर्खता उजागर होने के डर से मंत्री ने तुरंत चित्र की प्रशंसा की और पूरा दरबार इस **hilarious** दृश्य पर ठहाके लगाकर हँस पड़ा।",
+                en: "Fearing his own foolishness would be exposed, the minister immediately praised the invisible portrait, and the entire court burst into **hilarious** laughter."
+            }
+        ],
+        extracted: [
+            { word: "Pompous", level: "Advanced", role: "Core", root: "Pompa [आडंबर / दिखावा]", hindi: "आडंबरपूर्ण / घमंडी" },
+            { word: "Jovial", level: "Medium", role: "Core", root: "Jovis [प्रसन्न / आनंदित]", hindi: "हँसमुख / मिलनसार" },
+            { word: "Trivial", level: "Easy", role: "Core", root: "Tri [तीन] + Via [रास्ता/साधारण]", hindi: "मामूली / तुच्छ" },
+            { word: "Ingenious", level: "Advanced", role: "Core", root: "In [भीतर] + Gen [उत्पन्न करना]", hindi: "चतुर / अनोखी युक्ति वाला" },
+            { word: "Deadpan", level: "Advanced", role: "Core", root: "Dead [निश्चल] + Pan [चेहरा]", hindi: "बिना भाव बदले (गंभीर चेहरे से व्यंग्य)" },
+            { word: "Hilarious", level: "Easy", role: "Core", root: "Hilaris [प्रफुल्लित / हँसी]", hindi: "अत्यंत हास्यप्रद / लोटपोट करने वाला" }
+        ]
     }
+    
 ];
