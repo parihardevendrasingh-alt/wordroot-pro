@@ -5,20 +5,29 @@
     }
 
     const routineBar = document.querySelector('.routine-bar');
-    if (routineBar) {
-        Array.from(routineBar.children).forEach(function(el) {
-            if (!el.classList.contains('tempo-pill')) {
-                el.style.display = 'none';
-            }
-        });
-        const tempoPill = routineBar.querySelector('.tempo-pill');
-        if (tempoPill && !tempoPill.querySelector('.tempo-title')) {
-            const lbl = document.createElement('span');
-            lbl.className = 'tempo-title';
-            lbl.style.cssText = 'color:#94a3b8; font-size:12px; margin-right:4px;';
-            lbl.innerText = 'आवाज़ की गति:';
-            tempoPill.insertBefore(lbl, tempoPill.firstChild);
+    const tempoPill = routineBar ? routineBar.querySelector('.tempo-pill') : null;
+    const stopBtn = document.querySelector('#view-learn .word-info .btn-del');
+    const saveWrap = document.querySelector('#view-learn .word-top > div:last-child');
+
+    if (tempoPill && saveWrap) {
+        tempoPill.innerHTML =
+            '<span style="color:#94a3b8; font-size:11.5px; margin-right:4px;">Voice Tempo:</span>' +
+            '<span>🐢</span>' +
+            '<input type="range" id="globalTempoSlider" min="0.70" max="1.20" step="0.05" value="' + (typeof globalTempo !== 'undefined' ? globalTempo : 0.85) + '" oninput="setGlobalTempo(this.value)" style="width:70px; cursor:pointer;">' +
+            '<span id="globalTempoLabel">' + (typeof globalTempo !== 'undefined' ? Number(globalTempo).toFixed(2) : '0.85') + 'x</span>';
+        saveWrap.style.alignItems = 'center';
+        saveWrap.insertBefore(tempoPill, saveWrap.firstChild);
+        if (stopBtn) {
+            saveWrap.insertBefore(stopBtn, saveWrap.lastElementChild);
         }
+    }
+    if (routineBar) {
+        routineBar.style.display = 'none';
+    }
+
+    const azBtn = document.querySelector('.feature-strip button');
+    if (azBtn && azBtn.innerText.indexOf('A-Z Library') !== -1) {
+        azBtn.innerText = '📚 A-Z Library';
     }
 
     const noteInput = document.getElementById('personalSentenceInput');
