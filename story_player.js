@@ -79,8 +79,11 @@
                 '</div>' +
                 '<button onclick="switchView(\'cards\')" class="step-tab" style="color:#34d399; border-color:#10b981;">3. Smart Cards ➔</button>' +
             '</div>' +
-            '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
-                '<button id="weaveBtn" onclick="generateInteractiveStory()" class="btn-search" style="background:#9333ea; flex:1;">🎬 अगली नैतिक कहानी चलाएं</button>' +
+                '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">' +
+                '<select id="storyPickerSelect" onchange="loadSpecificStoryByIndex(parseInt(this.value, 10))" style="flex:2; min-width:210px; padding:10px 12px; border-radius:10px; border:1px solid #4f46e5; background:#0f172a; color:#fde047; font-size:13.5px; font-weight:600; cursor:pointer;"></select>' +
+                '<button onclick="stepStoryBy(-1)" class="step-tab" style="padding:10px 12px;">⬅️ पिछली</button>' +
+                '<button onclick="generateInteractiveStory()" class="btn-search" style="background:#9333ea; padding:10px 14px;">🎲 नई अनसुनी</button>' +
+                '<button onclick="stepStoryBy(1)" class="step-tab" style="padding:10px 12px;">अगली ➡️</button>' +
             '</div>' +
             '<div id="visualStoryStage" style="display:none; background:linear-gradient(135deg,#1e1b4b,#0f172a); border:2px solid #6366f1; border-radius:14px; padding:16px;">' +
                 '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">' +
@@ -253,28 +256,41 @@
             setTimeout(function() { btn.innerText = '★ सभी शब्द Save करें'; }, 1800);
         }
     };
+    
+    let activeStoryIdx = 0;
 
-    window.generateInteractiveStory = function() {
+    function refreshStoryDropdown() {
+        const sel = document.getElementById('storyPickerSelect');
+        const stories = window.CURATED_MORAL_STORIES || [];
+        if (!sel || !stories.length) return;
+        let readIds = [];
+        try { readIds = JSON.parse(localStorage.getItem('wordroot_read_stories') || '[]'); } catch (e) {}
+        sel.innerHTML = stories.map(function(st, i) {
+            const doneMark = readIds.indexOf(st.id) !== -1 ? '✅ ' : '📖 ';
+            return '<option value="' + i + '"' + (i === activeStoryIdx ? ' selected' : '') + '>' + (i + 1) + '. ' + doneMark + esc(st.title_hi) + ' (' + esc(st.title_en) + ')</option>';
+        }).join('');
+    }
+
+    window.loadSpecificStoryByIndex = function(idx, autoSpeak) {
         if (typeof stopAllAudio === 'function') stopAllAudio();
         clearWordTimers();
         const stories = window.CURATED_MORAL_STORIES || [];
         const box = document.getElementById('storyBox');
         if (!stories.length) {
-            box.innerHTML = '<span style="color:#fb7185;">stories_data.js लोड नहीं हुआ है, कृपया एक बार रिफ्रेश करें।</span>';
+            if (box) box.innerHTML = '<span style="color:#fb7185;">stories_data.js लोड नहीं हुआ है, कृपया रिफ्रेश करें।</span>';
             return;
         }
+        activeStoryIdx = ((idx % stories.length) + stories.length) % stories.length;
+        const nextStory = stories[activeStoryIdx];
+
         let readIds = [];
         try { readIds = JSON.parse(localStorage.getItem('wordroot_read_stories') || '[]'); } catch (e) {}
-        let nextStory = stories.find(function(st) { return readIds.indexOf(st.id) === -1; });
-        if (!nextStory) {
-            readIds = [];
-            nextStory = stories[storyCursor % stories.length];
-            storyCursor++;
-        }
         if (nextStory.id && readIds.indexOf(nextStory.id) === -1) {
             readIds.push(nextStory.id);
             localStorage.setItem('wordroot_read_stories', JSON.stringify(readIds));
         }
+        localStorage.setItem('wordroot_last_story_idx', String(activeStoryIdx));
+        refreshStoryDropdown();
 
         storyScenes = nextStory.scenes || [];
         extractedWords = nextStory.extracted || [];
@@ -298,10 +314,25 @@
 
         const audioCtrl = document.getElementById('storyAudioControls');
         if (audioCtrl) audioCtrl.style.display = 'flex';
+        window.renderStoryScene(0);
         renderExtractedPanel();
-        if (typeof dailyGoals !== 'undefined' && typeof saveGoals === 'function') { dailyGoals.story++; saveGoals(); }
-        window.playVisualStoryPlayer('hi');
+        if (autoSpeak) window.playVisualStoryPlayer('hi');
     };
+
+    window.stepStoryBy = function(delta) {
+        window.loadSpecificStoryByIndex(activeStoryIdx + delta, false);
+    };
+
+    window.generateInteractiveStory = function() {
+        const stories = window.CURATED_MORAL_STORIES || [];
+        if (!stories.length) return;
+        let readIds = [];
+        try { readIds = JSON.parse(localStorage.getItem('wordroot_read_stories') || '[]'); } catch (e) {}
+        let unreadIdx = stories.findIndex(function(st) { return readIds.indexOf(st.id) === -1; });
+        if (unreadIdx === -1) unreadIdx = (activeStoryIdx + 1) % stories.length;
+        window.loadSpecificStoryByIndex(unreadIdx, false);
+    };
+        
 
     window.playVisualStoryPlayer = function(lang) {
         if (!storyScenes.length) return;
@@ -360,4 +391,6 @@
     };
 
     mountStage();
+    const savedIdx = parseInt(localStorage.getItem('wordroot_last_story_idx') || '0', 10);
+    window.loadSpecificStoryByIndex(isNaN(savedIdx) ? 0 : savedIdx, false);
 })();
