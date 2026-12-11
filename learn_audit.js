@@ -389,4 +389,124 @@
             '</div>';
         }).join('');
     };
+    let activeTrackLvl = 'daily';
+    const TRACK_CACHE_KEY = 'wordroot_tracks_clean_v1';
+
+    const INSTANT_TRACK_WORDS = {
+        daily: [
+            { word: 'Grateful', pron: 'ग्रेटफुल', hindi: 'आभारी / कृतज्ञ', breakdown: 'grat (कृपा/धन्यवाद) + ful (भरा हुआ)' },
+            { word: 'Diligent', pron: 'डिलिजेंट', hindi: 'परिश्रमी / मेहनती', breakdown: 'di (चुनना) + leg (लगन से कार्य करना)' },
+            { word: 'Observe', pron: 'ऑब्ज़र्व', hindi: 'ध्यान से देखना / निरीक्षण करना', breakdown: 'ob (सामने) + serv (निगरानी रखना)' },
+            { word: 'Fragile', pron: 'फ्रैजाइल', hindi: 'नाज़ुक / आसानी से टूटने वाला', breakdown: 'frag (टूटना) + ile (योग्य)' },
+            { word: 'Hasty', pron: 'हेस्टी', hindi: 'जल्दबाज़ / उतावला', breakdown: 'hast (शीघ्रता) + y (युक्त)' },
+            { word: 'Collaborate', pron: 'कोलैबोरेट', hindi: 'मिलकर काम करना / सहयोग करना', breakdown: 'col (साथ) + labor (परिश्रम) + ate' }
+        ],
+        exams: [
+            { word: 'Benevolent', pron: 'बेनेवोलेंट', hindi: 'दयालु / परोपकारी', breakdown: 'bene (अच्छा) + vol (इच्छा) + ent' },
+            { word: 'Credible', pron: 'क्रेडिबल', hindi: 'विश्वसनीय / भरोसेमंद', breakdown: 'cred (विश्वास) + ible (योग्य)' },
+            { word: 'Amicable', pron: 'एमिकेबल', hindi: 'मैत्रीपूर्ण / सौहार्दपूर्ण', breakdown: 'amic (मित्र) + able (योग्य)' },
+            { word: 'Meticulous', pron: 'मेटिकुलस', hindi: 'अति सावधान / बारीकी से काम करने वाला', breakdown: 'metus (सावधानी) + ous (पूर्ण)' },
+            { word: 'Integrity', pron: 'इंटेग्रिटी', hindi: 'ईमानदारी / नैतिक दृढ़ता', breakdown: 'integr (अखंड / संपूर्ण) + ity' },
+            { word: 'Candid', pron: 'कैंडिड', hindi: 'स्पष्टवादी / निष्कपट', breakdown: 'cand (चमकदार / साफ़) + id' }
+        ],
+        advanced: [
+            { word: 'Eloquent', pron: 'एलोकेंट', hindi: 'प्रभावशाली वक्ता / वाक्पटु', breakdown: 'e (बाहर) + loqu (बोलना) + ent' },
+            { word: 'Resilient', pron: 'रेज़िलिएंट', hindi: 'कठिनाई से उबरने वाला / अडिग', breakdown: 're (पुनः) + sal (उछलना) + ent' },
+            { word: 'Lucid', pron: 'लूसिड', hindi: 'अत्यंत स्पष्ट और समझने योग्य', breakdown: 'luc (प्रकाश / चमक) + id' },
+            { word: 'Astute', pron: 'अस्ट्यूट', hindi: 'चतुर / सूक्ष्म बुद्धि वाला', breakdown: 'astut (तीक्ष्ण बुद्धि)' },
+            { word: 'Intricate', pron: 'इंट्रिकेट', hindi: 'जटिल / बारीक पेचीदा', breakdown: 'in (अंदर) + tric (उलझन) + ate' },
+            { word: 'Persevere', pron: 'पर्सिवियर', hindi: 'कठिनाई के बावजूद डटे रहना', breakdown: 'per (पूरी तरह) + sever (दृढ़ रहना)' }
+        ]
+    };
+
+    function getTrackStorage() {
+        try { return JSON.parse(localStorage.getItem(TRACK_CACHE_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function saveTrackStorage(lvl, arr) {
+        const s = getTrackStorage();
+        s[lvl] = arr;
+        try { localStorage.setItem(TRACK_CACHE_KEY, JSON.stringify(s)); } catch (e) {}
+    }
+
+    function renderTrackCardsList(lvl, list) {
+        const box = document.getElementById('cleanTracksBody');
+        if (!box) return;
+        box.innerHTML = (list || []).map(function(w) {
+            const ew = escLib(w.word);
+            const ep = escLib(w.pron);
+            const eh = escLib(w.hindi);
+            const eb = escLib(w.breakdown);
+            return '<div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:11px 14px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:10px;">' +
+                '<div>' +
+                    '<div style="font-size:15.5px; font-weight:700; color:#ffffff;">' + ew +
+                        (ep ? ' <span style="color:#38bdf8; font-weight:normal; font-size:13.5px;">(' + ep + ')</span>' : '') +
+                    '</div>' +
+                    '<div style="color:#6ee7b7; font-size:13.5px; margin-top:2px;">' + eh + '</div>' +
+                    (eb ? '<div style="color:#94a3b8; font-size:12px; margin-top:3px;">🌱 ' + eb + '</div>' : '') +
+                '</div>' +
+                '<div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">' +
+                    '<button class="mini-spk" data-w="' + ew + '" data-h="' + eh + '" onclick="playTeacherClips([{text:this.getAttribute(\'data-w\'),pause:350},{text:\'जिसका अर्थ है, \'+this.getAttribute(\'data-h\'),pause:0}])">🔊</button>' +
+                    '<button class="step-tab" data-w="' + ew + '" onclick="closeModal(\'tracksModal\'); quickSearch(this.getAttribute(\'data-w\'))" style="font-size:12px; padding:6px 10px; color:#38bdf8; border-color:#0284c7;">देखें ➔</button>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+    }
+    window.switchCleanTrackLevel = function(lvl) {
+        activeTrackLvl = lvl;
+        ['daily', 'exams', 'advanced'].forEach(function(k) {
+            const b = document.getElementById('trkTab-' + k);
+            if (b) {
+                if (k === lvl) b.classList.add('active');
+                else b.classList.remove('active');
+            }
+        });
+        const stored = getTrackStorage()[lvl];
+        const list = (Array.isArray(stored) && stored.length) ? stored : (INSTANT_TRACK_WORDS[lvl] || []);
+        renderTrackCardsList(lvl, list);
+    };
+
+    window.fetchFreshTrackBatch = async function() {
+        const box = document.getElementById('cleanTracksBody');
+        if (box) box.innerHTML = '<div style="text-align:center; padding:25px; color:#38bdf8;">⏳ नए सार्थक शब्द तैयार हो रहे हैं...</div>';
+        const levelDesc = activeTrackLvl === 'daily' ? 'everyday practical English'
+            : activeTrackLvl === 'exams' ? 'SSC, Banking, and competitive exam vocabulary'
+            : 'advanced GRE and expressive English vocabulary';
+        const prompt = 'Provide 6 useful, high-frequency ' + levelDesc + ' words (avoid obscure chemical terms or Greek letters). ' +
+            'Return ONLY a valid JSON array without markdown: [{"word":"Word","pron":"सही देवनागरी उच्चारण","hindi":"सटीक हिंदी अर्थ","breakdown":"सरल Root विच्छेद"}]';
+        try {
+            const res = await fetch('/api/search', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ word: activeTrackLvl, prompt: prompt })
+            });
+            const rData = await res.json();
+            const txt = rData && rData.candidates && rData.candidates[0] && rData.candidates[0].content && rData.candidates[0].content.parts[0].text;
+            if (txt) {
+                const parsed = JSON.parse(txt.split('```json').join('').split('```').join('').trim());
+                if (Array.isArray(parsed) && parsed.length) {
+                    saveTrackStorage(activeTrackLvl, parsed);
+                    renderTrackCardsList(activeTrackLvl, parsed);
+                    return;
+                }
+            }
+        } catch (e) {}
+        renderTrackCardsList(activeTrackLvl, INSTANT_TRACK_WORDS[activeTrackLvl] || []);
+    };
+
+    window.openLevelTracks = function() {
+        const titleEl = document.querySelector('#tracksModal .modal-header h3');
+        if (titleEl) titleEl.innerText = '🎯 Level 1-2-3 Tracks';
+        const body = document.getElementById('tracksModalBody');
+        if (!body) return;
+        body.innerHTML =
+            '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">' +
+                '<button id="trkTab-daily" class="step-tab active" style="flex:1; padding:10px;" onclick="switchCleanTrackLevel(\'daily\')">🌱 Level 1: Daily</button>' +
+                '<button id="trkTab-exams" class="step-tab" style="flex:1; padding:10px;" onclick="switchCleanTrackLevel(\'exams\')">📘 Level 2: Exams</button>' +
+                '<button id="trkTab-advanced" class="step-tab" style="flex:1; padding:10px;" onclick="switchCleanTrackLevel(\'advanced\')">🎓 Level 3: Advanced</button>' +
+                '<button class="btn-search" style="padding:10px 14px; background:#0284c7;" onclick="fetchFreshTrackBatch()">🔄 नए शब्द</button>' +
+            '</div>' +
+            '<div id="cleanTracksBody"></div>';
+        if (typeof openModal === 'function') openModal('tracksModal');
+        window.switchCleanTrackLevel('daily');
+    };
 })();
