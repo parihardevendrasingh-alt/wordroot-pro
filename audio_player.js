@@ -360,6 +360,12 @@
 
         openModal('walkingAudioModal');
     };
+    (function hideFakeWelcomeLoader() {
+        const bar = document.getElementById('welcomeProgressFill');
+        if (bar && bar.parentElement && bar.parentElement.parentElement) {
+            bar.parentElement.parentElement.style.display = 'none';
+        }
+    })();
 })();
 
 
