@@ -492,16 +492,16 @@
         } catch (e) {}
         renderTrackCardsList(activeTrackLvl, INSTANT_TRACK_WORDS[activeTrackLvl] || []);
     };
-
     window.openLevelTracks = function() {
         const modalEl = document.getElementById('levelTracksModal') || document.getElementById('tracksModal') || document.getElementById('curatedTracksModal') || document.getElementById('rootFamilyModal');
         if (!modalEl) return;
-        const titleEl = modalEl.querySelector('.modal-header h3');
-        if (titleEl) titleEl.innerText = '🎯 Level 1-2-3 Tracks';
-        const body = modalEl.querySelector('.modal-body') || modalEl.lastElementChild;
-        if (!body) return;
+        const innerCard = modalEl.querySelector('.modal-content') || modalEl.firstElementChild || modalEl;
 
-        body.innerHTML =
+        innerCard.innerHTML =
+            '<div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
+                '<h3 style="margin:0; color:#fbbf24;">🎯 Level 1-2-3 Tracks</h3>' +
+                '<button onclick="closeModal(\'' + modalEl.id + '\')" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✖</button>' +
+            '</div>' +
             '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">' +
                 '<button id="trkTab-daily" class="step-tab active" style="flex:1; padding:10px;" onclick="switchCleanTrackLevel(\'daily\')">🌱 Level 1: Daily</button>' +
                 '<button id="trkTab-exams" class="step-tab" style="flex:1; padding:10px;" onclick="switchCleanTrackLevel(\'exams\')">📘 Level 2: Exams</button>' +
@@ -514,4 +514,5 @@
         else modalEl.style.display = 'flex';
         window.switchCleanTrackLevel('daily');
     };
+    
 })();
