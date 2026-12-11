@@ -602,22 +602,21 @@
         } catch (e) {}
         renderReverseCards([]);
     };
-
     window.openReverseFinder = function() {
-        const modalEl = document.getElementById('reverseFinderModal') || document.getElementById('reverseModal');
+        const modalEl = document.getElementById('reverseFinderModal');
         if (!modalEl) return;
-        const mId = modalEl.id;
-        const innerCard = modalEl.querySelector('.modal-content') || modalEl.firstElementChild || modalEl;
+        const innerCard = modalEl.querySelector('.modal-content');
+        if (!innerCard) return;
 
         innerCard.innerHTML =
-            '<div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
-                '<h3 style="margin:0; color:#fbbf24;">💡 Reverse Idea Finder</h3>' +
-                '<button onclick="closeModal(\'' + mId + '\')" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✖</button>' +
+            '<div class="modal-header">' +
+                '<h3 style="color:#fbbf24;">💡 Reverse Idea Finder</h3>' +
+                '<button onclick="closeModal(\'reverseFinderModal\')" style="background:none; color:#94a3b8; font-size:18px; border:none; cursor:pointer;">✖</button>' +
             '</div>' +
             '<p style="font-size:12.5px; color:#94a3b8; margin-bottom:10px;">कोई भी हिंदी भाव, परिस्थिति या वाक्य लिखें—सटीक अंग्रेजी शब्द, उनका सूक्ष्म अंतर (Tone) और तैयार वाक्य पाएं:</p>' +
             '<div style="display:flex; gap:8px; margin-bottom:10px;">' +
-                '<input type="text" id="revProInput" placeholder="जैसे: बिना स्वार्थ मदद करने वाला, या विनम्रता से मना करना..." onkeydown="if(event.key===\'Enter\') runProReverseSearch()" style="flex:1; padding:11px 14px; border-radius:10px; border:1px solid #334155; background:#0f172a; color:#ffffff; font-size:13.5px;">' +
-                '<button class="btn-search" style="padding:11px 16px; background:#0284c7;" onclick="runProReverseSearch()">🔍 खोजें</button>' +
+                '<input type="text" id="revProInput" placeholder="जैसे: बिना स्वार्थ मदद करने वाला, या विनम्रता से मना करना..." onkeypress="if(event.key===\'Enter\') runProReverseSearch()" style="flex:1; padding:10px 12px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#ffffff; font-size:13px;">' +
+                '<button class="btn-search" style="background:#0284c7;" onclick="runProReverseSearch()">🔍 खोजें</button>' +
             '</div>' +
             '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">' +
                 '<button class="chip" onclick="runProReverseSearch(\'ऑफिस में विनम्रता से मना करना या असहमति जताने के शब्द\')">💼 Office & Email</button>' +
@@ -625,9 +624,15 @@
                 '<button class="chip" onclick="runProReverseSearch(\'बिना स्वार्थ दूसरों की मदद करने वाला\')">💬 Daily Emotions</button>' +
                 '<button class="chip" onclick="runProReverseSearch(\'प्रभावशाली और स्पष्ट भाषण देने वाला\')">🗣️ Public Speaking</button>' +
             '</div>' +
-            '<div id="revProResults" style="max-height:360px; overflow-y:auto;"></div>';
+            '<div id="revProResults" style="max-height:55vh; overflow-y:auto;"></div>';
+    };
 
-        if (typeof openModal === 'function') openModal(mId);
-        else modalEl.style.display = 'flex';
+    const origOpenModalFn = window.openModal;
+    window.openModal = function(id) {
+        if (id === 'reverseFinderModal') {
+            window.openReverseFinder();
+        }
+        if (typeof origOpenModalFn === 'function') origOpenModalFn(id);
     };
 })();
+    
