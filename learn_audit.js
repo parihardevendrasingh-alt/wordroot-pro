@@ -494,10 +494,13 @@
     };
 
     window.openLevelTracks = function() {
-        const titleEl = document.querySelector('#tracksModal .modal-header h3');
+        const modalEl = document.getElementById('levelTracksModal') || document.getElementById('tracksModal') || document.getElementById('curatedTracksModal') || document.getElementById('rootFamilyModal');
+        if (!modalEl) return;
+        const titleEl = modalEl.querySelector('.modal-header h3');
         if (titleEl) titleEl.innerText = '🎯 Level 1-2-3 Tracks';
-        const body = document.getElementById('tracksModalBody');
+        const body = modalEl.querySelector('.modal-body') || modalEl.lastElementChild;
         if (!body) return;
+
         body.innerHTML =
             '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">' +
                 '<button id="trkTab-daily" class="step-tab active" style="flex:1; padding:10px;" onclick="switchCleanTrackLevel(\'daily\')">🌱 Level 1: Daily</button>' +
@@ -506,7 +509,9 @@
                 '<button class="btn-search" style="padding:10px 14px; background:#0284c7;" onclick="fetchFreshTrackBatch()">🔄 नए शब्द</button>' +
             '</div>' +
             '<div id="cleanTracksBody"></div>';
-        if (typeof openModal === 'function') openModal('tracksModal');
+
+        if (typeof openModal === 'function') openModal(modalEl.id);
+        else modalEl.style.display = 'flex';
         window.switchCleanTrackLevel('daily');
     };
 })();
