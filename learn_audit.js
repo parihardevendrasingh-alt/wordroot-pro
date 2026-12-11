@@ -514,5 +514,119 @@
         else modalEl.style.display = 'flex';
         window.switchCleanTrackLevel('daily');
     };
-    
+    const REV_CACHE_KEY = 'wordroot_reverse_pro_v1';
+    function getRevCache() {
+        try { return JSON.parse(localStorage.getItem(REV_CACHE_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function setRevCache(q, arr) {
+        if (!q || !Array.isArray(arr)) return;
+        const c = getRevCache();
+        c[q.trim().toLowerCase()] = arr;
+        try { localStorage.setItem(REV_CACHE_KEY, JSON.stringify(c)); } catch (e) {}
+    }
+
+    function renderReverseCards(list) {
+        const resBox = document.getElementById('revProResults');
+        if (!resBox) return;
+        if (!Array.isArray(list) || !list.length) {
+            resBox.innerHTML = '<div style="text-align:center; padding:18px; color:#fb7185;">कोई सटीक परिणाम नहीं मिला—कृपया भाव थोड़ा और स्पष्ट लिखें।</div>';
+            return;
+        }
+        resBox.innerHTML = list.map(function(item) {
+            const ew = escLib(item.word);
+            const ep = escLib(item.pron);
+            const eh = escLib(item.hindi);
+            const tone = escLib(item.tone || 'General');
+            const root = escLib(item.breakdown || '');
+            const exEn = escLib(item.example_en || '');
+            const exHi = escLib(item.example_hi || '');
+            return '<div style="background:#0f172a; border:1px solid #334155; border-radius:12px; padding:12px 14px; margin-bottom:10px;">' +
+                '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
+                    '<div>' +
+                        '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+                            '<strong style="font-size:16.5px; color:#ffffff;">' + ew + '</strong>' +
+                            (ep ? '<span style="color:#38bdf8; font-size:13.5px;">(' + ep + ')</span>' : '') +
+                            '<span style="background:rgba(99,102,241,0.2); color:#a5b4fc; border:1px solid rgba(99,102,241,0.4); padding:1px 8px; border-radius:10px; font-size:11px;">' + tone + '</span>' +
+                        '</div>' +
+                        '<div style="color:#6ee7b7; font-size:13.5px; margin-top:3px; font-weight:600;">' + eh + '</div>' +
+                        (root ? '<div style="color:#94a3b8; font-size:12px; margin-top:3px;">🌱 ' + root + '</div>' : '') +
+                    '</div>' +
+                    '<div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">' +
+                        '<button class="mini-spk" data-w="' + ew + '" data-h="' + eh + '" data-ex="' + exEn + '" onclick="playTeacherClips([{text:this.getAttribute(\'data-w\'),pause:350},{text:\'जिसका अर्थ है, \'+this.getAttribute(\'data-h\'),pause:400},{text:this.getAttribute(\'data-ex\'),pause:0}])">🔊</button>' +
+                        '<button class="step-tab" data-w="' + ew + '" onclick="closeModal(\'reverseModal\'); quickSearch(this.getAttribute(\'data-w\'))" style="font-size:12px; padding:6px 10px; color:#38bdf8; border-color:#0284c7;">देखें ➔</button>' +
+                    '</div>' +
+                '</div>' +
+                (exEn ? '<div style="background:#1e293b; border-left:3px solid #10b981; padding:7px 10px; border-radius:6px; margin-top:8px; font-size:12.5px; color:#e2e8f0;">' +
+                    '<div>💬 ' + exEn + '</div>' +
+                    (exHi ? '<div style="color:#a7f3d0; margin-top:2px;">📝 ' + exHi + '</div>' : '') +
+                '</div>' : '') +
+            '</div>';
+        }).join('');
+    }
+    window.runProReverseSearch = async function(customQuery) {
+        const inp = document.getElementById('revProInput');
+        const q = (customQuery !== undefined) ? String(customQuery).trim() : (inp ? inp.value.trim() : '');
+        if (!q) return;
+        if (inp && customQuery !== undefined) inp.value = q;
+
+        const cached = getRevCache()[q.toLowerCase()];
+        if (Array.isArray(cached) && cached.length) {
+            renderReverseCards(cached);
+            return;
+        }
+
+        const resBox = document.getElementById('revProResults');
+        if (resBox) resBox.innerHTML = '<div style="text-align:center; padding:22px; color:#38bdf8;">⏳ "' + escLib(q) + '" के लिए सटीक अंग्रेजी शब्द और प्रयोग तैयार हो रहे हैं...</div>';
+
+        const prompt = 'The user describes a Hindi idea, emotion, or situation: "' + q + '". ' +
+            'Suggest 4 distinct, accurate English words with nuance differences (e.g., Formal/Office, Daily Conversation, Exam One-Word). ' +
+            'Return ONLY a valid JSON array without markdown: ' +
+            '[{"word":"Reticent","pron":"रेटिसेंट","tone":"Formal / साहित्यिक","hindi":"स्वभाव से कम बोलने वाला / संकोची","breakdown":"re (पीछे) + tic (चुप रहना) + ent","example_en":"She is reticent about her personal achievements.","example_hi":"वह अपनी व्यक्तिगत उपलब्धियों के बारे में कम बोलती हैं।"}]';
+
+        try {
+            const res = await fetch('/api/search', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ word: q, prompt: prompt })
+            });
+            const rData = await res.json();
+            const txt = rData && rData.candidates && rData.candidates[0] && rData.candidates[0].content && rData.candidates[0].content.parts[0].text;
+            if (txt) {
+                const parsed = JSON.parse(txt.split('```json').join('').split('```').join('').trim());
+                if (Array.isArray(parsed) && parsed.length) {
+                    setRevCache(q, parsed);
+                    renderReverseCards(parsed);
+                    return;
+                }
+            }
+        } catch (e) {}
+        renderReverseCards([]);
+    };
+
+    window.openReverseFinder = function() {
+        const modalEl = document.getElementById('reverseModal');
+        if (!modalEl) return;
+        const innerCard = modalEl.querySelector('.modal-content') || modalEl.firstElementChild || modalEl;
+
+        innerCard.innerHTML =
+            '<div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+                '<h3 style="margin:0; color:#fbbf24;">💡 Reverse Idea Finder</h3>' +
+                '<button onclick="closeModal(\'reverseModal\')" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✖</button>' +
+            '</div>' +
+            '<p style="font-size:12.5px; color:#94a3b8; margin-bottom:10px;">कोई भी हिंदी भाव, परिस्थिति या वाक्य लिखें—सटीक अंग्रेजी शब्द, उनका सूक्ष्म अंतर (Tone) और तैयार वाक्य पाएं:</p>' +
+            '<div style="display:flex; gap:8px; margin-bottom:10px;">' +
+                '<input type="text" id="revProInput" placeholder="जैसे: बिना स्वार्थ मदद करने वाला, या विनम्रता से मना करना..." onkeydown="if(event.key===\'Enter\') runProReverseSearch()" style="flex:1; padding:11px 14px; border-radius:10px; border:1px solid #334155; background:#0f172a; color:#ffffff; font-size:13.5px;">' +
+                '<button class="btn-search" style="padding:11px 16px; background:#0284c7;" onclick="runProReverseSearch()">🔍 खोजें</button>' +
+            '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">' +
+                '<button class="chip" onclick="runProReverseSearch(\'ऑफिस में विनम्रता से मना करना या असहमति जताने के शब्द\')">💼 Office & Email</button>' +
+                '<button class="chip" onclick="runProReverseSearch(\'जो बहुत कम बोलता हो या शांत रहता हो\')">🧠 One-Word (Exams)</button>' +
+                '<button class="chip" onclick="runProReverseSearch(\'बिना स्वार्थ दूसरों की मदद करने वाला\')">💬 Daily Emotions</button>' +
+                '<button class="chip" onclick="runProReverseSearch(\'प्रभावशाली और स्पष्ट भाषण देने वाला\')">🗣️ Public Speaking</button>' +
+            '</div>' +
+            '<div id="revProResults" style="max-height:360px; overflow-y:auto;"></div>';
+
+        if (typeof openModal === 'function') openModal('reverseModal');
+        else modalEl.style.display = 'flex';
+    };
 })();
