@@ -326,24 +326,67 @@
         if (typeof playTeacherClips === 'function') playTeacherClips(clips);
     };
 
-    if (typeof window.exploreRoot === 'function') {
-        const origExplore = window.exploreRoot;
-        window.exploreRoot = async function(rootText) {
-            await origExplore(rootText);
-            const stem = String(rootText || '').replace(/-/g, '').trim().toLowerCase().slice(0, 3);
-            if (stem.length >= 3 && Array.isArray(currentFamilyWords)) {
-                const strictMatches = currentFamilyWords.filter(function(w) {
-                    const rStr = String(w.roots || '').toLowerCase();
-                    const wStr = String(w.word || '').toLowerCase();
-                    return rStr.indexOf(stem) !== -1 || wStr.indexOf(stem) === 0;
+    window.exploreRoot = async function(rootText) {
+        const cleanRoot = String(rootText || '').trim();
+        if (!cleanRoot) return;
+        const titleEl = document.getElementById('rootFamilyTitle');
+        const famBody = document.getElementById('rootFamilyBody');
+        if (titleEl) titleEl.innerText = '🔗 Root Word Family: "' + cleanRoot + '"';
+        if (famBody) famBody.innerHTML = '<div style="text-align:center; padding:25px; color:#38bdf8;">⏳ "' + escLib(cleanRoot) + '" का शुद्ध शब्द-परिवार तैयार हो रहा है...</div>';
+        if (typeof openModal === 'function') openModal('rootFamilyModal');
+
+        const fCacheKey = 'wordroot_family_clean_v1';
+        let fCache = {};
+        try { fCache = JSON.parse(localStorage.getItem(fCacheKey) || '{}'); } catch (e) {}
+        let wordsList = fCache[cleanRoot.toLowerCase()];
+
+        if (!Array.isArray(wordsList) || !wordsList.length) {
+            const prompt = 'List 6 genuine, commonly used English words strictly derived from the Latin/Greek root "' + cleanRoot + '" (exclude unrelated words). ' +
+                'Return ONLY valid JSON array without markdown: [{"word":"Acrid","pron":"ऐक्रिड","hindi":"कड़वा या तीखा","breakdown":"acr (तीखा) + id"}]';
+            try {
+                const res = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ word: cleanRoot, prompt: prompt })
                 });
-                if (strictMatches.length) currentFamilyWords = strictMatches;
-            }
-            const famBody = document.getElementById('rootFamilyBody');
-            if (famBody && famBody.firstElementChild && famBody.firstElementChild.querySelector('.fam-lvl-btn')) {
-                famBody.firstElementChild.style.display = 'none';
-            }
-            if (typeof renderFamilyLevel === 'function') renderFamilyLevel('All');
-        };
-    }
+                const rData = await res.json();
+                const txt = rData && rData.candidates && rData.candidates[0] && rData.candidates[0].content && rData.candidates[0].content.parts[0].text;
+                if (txt) {
+                    const cleanJson = txt.split('```json').join('').split('```').join('').trim();
+                    const parsed = JSON.parse(cleanJson);
+                    if (Array.isArray(parsed) && parsed.length) {
+                        wordsList = parsed;
+                        fCache[cleanRoot.toLowerCase()] = parsed;
+                        try { localStorage.setItem(fCacheKey, JSON.stringify(fCache)); } catch (e) {}
+                    }
+                }
+            } catch (e) {}
+        }
+
+        if (!famBody) return;
+        if (!Array.isArray(wordsList) || !wordsList.length) {
+            famBody.innerHTML = '<div style="text-align:center; padding:20px; color:#fb7185;">इस रूट के शब्द अभी लोड नहीं हो सके—कृपया पुनः प्रयास करें।</div>';
+            return;
+        }
+
+        famBody.innerHTML = wordsList.map(function(w) {
+            const ew = escLib(w.word);
+            const ep = escLib(w.pron);
+            const eh = escLib(w.hindi);
+            const eb = escLib(w.breakdown);
+            return '<div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:11px 14px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:10px;">' +
+                '<div>' +
+                    '<div style="font-size:15.5px; font-weight:700; color:#ffffff;">' + ew +
+                        (ep ? ' <span style="color:#38bdf8; font-weight:normal; font-size:13.5px;">(' + ep + ')</span>' : '') +
+                    '</div>' +
+                    '<div style="color:#6ee7b7; font-size:13.5px; margin-top:2px;">' + eh + '</div>' +
+                    (eb ? '<div style="color:#94a3b8; font-size:12px; margin-top:3px;">🌱 ' + eb + '</div>' : '') +
+                '</div>' +
+                '<div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">' +
+                    '<button class="mini-spk" data-w="' + ew + '" data-h="' + eh + '" onclick="playTeacherClips([{text:this.getAttribute(\'data-w\'),pause:350},{text:\'जिसका अर्थ है, \'+this.getAttribute(\'data-h\'),pause:0}])">🔊</button>' +
+                    '<button class="step-tab" data-w="' + ew + '" onclick="closeModal(\'rootFamilyModal\'); quickSearch(this.getAttribute(\'data-w\'))" style="font-size:12px; padding:6px 10px; color:#38bdf8; border-color:#0284c7;">देखें ➔</button>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+    };
 })();
