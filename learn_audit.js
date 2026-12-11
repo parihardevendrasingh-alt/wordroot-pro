@@ -645,5 +645,36 @@
         }
         if (typeof origOpenModalFn === 'function') origOpenModalFn(id);
     };
+    window.openStudyGuide = function() {
+        const modalEl = document.getElementById('studyGuideModal');
+        if (!modalEl) return;
+        const innerCard = modalEl.querySelector('.modal-content');
+        if (!innerCard) return;
+
+        const sections = [
+            { color: '#34d399', title: '1. 📚 Learn & Roots (मुख्य विश्लेषण पृष्ठ)', desc: 'किसी भी अंग्रेजी शब्द को खोजें। यह पृष्ठ शब्द को Prefix, Root और Suffix में तोड़कर उसका सही देवनागरी उच्चारण, सरल हिंदी अर्थ, Synonyms-Antonyms (हिंदी अर्थ सहित) और उदाहरण वाक्य दिखाता है। किसी भी Root कार्ड पर क्लिक करके उसका पूरा शब्द-परिवार देखें।' },
+            { color: '#c084fc', title: '2. 📖 Moral Stories (संदर्भ आधारित कहानियाँ)', desc: 'नैतिक कहानियों के माध्यम से शब्दों को वास्तविक संदर्भ में सीखें। कहानी के भीतर हाइलाइट किए गए शब्दों पर क्लिक करने से तुरंत उनका उच्चारण, Root और हिंदी अर्थ दिखता है।' },
+            { color: '#818cf8', title: '3. 🃏 Smart Flashcards (स्मरण कार्ड्स)', desc: 'Main Dictionary, 400+ Roots, Story Words और Saved डेक से अभ्यास करें। हर कार्ड के पीछे सही उच्चारण, हिंदी अर्थ, Root सूत्र, Synonym-Antonym और उदाहरण वाक्य मिलता है।' },
+            { color: '#fbbf24', title: '4. 🧠 Smart Mastery Quiz (मूल्यांकन प्रश्नोत्तरी)', desc: 'Meaning, Root Application, Context और Antonym पर आधारित प्रश्नों से अपनी समझ परखें। हर उत्तर के बाद संपूर्ण व्याख्या कार्ड और टीचर आवाज़ में स्पष्टीकरण उपलब्ध है।' },
+            { color: '#38bdf8', title: '5. 🎧 Hands-Free Continuous Audio (निरंतर श्रवण)', desc: 'टहलते या यात्रा करते समय बिना स्क्रीन देखे सुनें। Start दबाने पर आपकी चुनी हुई श्रेणी के शब्द, उच्चारण, अर्थ और उदाहरण वाक्य तब तक लगातार चलते हैं जब तक आप खुद न रोकें।' },
+            { color: '#34d399', title: '6. 📚 A-Z Library • 🎯 Level Tracks • 💡 Reverse Finder', desc: 'A-Z Library से सभी Roots/Prefixes/Suffixes देखें, Level 1-2-3 Tracks से स्तर-आधारित शब्द सीखें, और Reverse Idea Finder में कोई भी हिंदी भाव लिखकर सटीक अंग्रेजी शब्द व उसका प्रयोग संदर्भ (Tone) पाएं।' }
+        ];
+
+        innerCard.innerHTML =
+            '<div class="modal-header">' +
+                '<h3 style="color:#a5b4fc;">📖 Study Guide (ऐप उपयोग मार्गदर्शिका)</h3>' +
+                '<button onclick="closeStudyGuide()" style="background:none; color:#94a3b8; font-size:18px; border:none; cursor:pointer;">✖</button>' +
+            '</div>' +
+            '<div style="display:flex; flex-direction:column; gap:10px; font-size:13px; color:#e2e8f0; line-height:1.55;">' +
+                sections.map(function(s) {
+                    return '<div style="background:#0f172a; padding:11px 13px; border-radius:10px; border-left:3px solid ' + s.color + ';">' +
+                        '<strong style="color:' + s.color + '; font-size:13.5px;">' + s.title + '</strong>' +
+                        '<p style="margin-top:4px; color:#cbd5e1;">' + s.desc + '</p>' +
+                    '</div>';
+                }).join('') +
+            '</div>';
+
+        modalEl.classList.add('active');
+    };
 })();
     
