@@ -604,14 +604,15 @@
     };
 
     window.openReverseFinder = function() {
-        const modalEl = document.getElementById('reverseModal');
+        const modalEl = document.getElementById('reverseFinderModal') || document.getElementById('reverseModal');
         if (!modalEl) return;
+        const mId = modalEl.id;
         const innerCard = modalEl.querySelector('.modal-content') || modalEl.firstElementChild || modalEl;
 
         innerCard.innerHTML =
             '<div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
                 '<h3 style="margin:0; color:#fbbf24;">💡 Reverse Idea Finder</h3>' +
-                '<button onclick="closeModal(\'reverseModal\')" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✖</button>' +
+                '<button onclick="closeModal(\'' + mId + '\')" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✖</button>' +
             '</div>' +
             '<p style="font-size:12.5px; color:#94a3b8; margin-bottom:10px;">कोई भी हिंदी भाव, परिस्थिति या वाक्य लिखें—सटीक अंग्रेजी शब्द, उनका सूक्ष्म अंतर (Tone) और तैयार वाक्य पाएं:</p>' +
             '<div style="display:flex; gap:8px; margin-bottom:10px;">' +
@@ -626,7 +627,7 @@
             '</div>' +
             '<div id="revProResults" style="max-height:360px; overflow-y:auto;"></div>';
 
-        if (typeof openModal === 'function') openModal('reverseModal');
+        if (typeof openModal === 'function') openModal(mId);
         else modalEl.style.display = 'flex';
     };
 })();
