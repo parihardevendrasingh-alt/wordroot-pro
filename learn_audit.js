@@ -564,6 +564,17 @@
         }).join('');
     }
     window.runProReverseSearch = async function(customQuery) {
+        document.querySelectorAll('.rev-preset-chip').forEach(function(b) {
+            b.style.background = '#1e293b';
+            b.style.borderColor = '#475569';
+            b.style.color = '#e2e8f0';
+        });
+        if (arguments[1]) {
+            arguments[1].style.background = '#4f46e5';
+            arguments[1].style.borderColor = '#818cf8';
+            arguments[1].style.color = '#ffffff';
+        }
+
         const inp = document.getElementById('revProInput');
         const q = (customQuery !== undefined) ? String(customQuery).trim() : (inp ? inp.value.trim() : '');
         if (!q) return;
@@ -619,10 +630,10 @@
                 '<button class="btn-search" style="background:#0284c7;" onclick="runProReverseSearch()">🔍 खोजें</button>' +
             '</div>' +
             '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">' +
-                '<button class="chip" onclick="runProReverseSearch(\'ऑफिस में विनम्रता से मना करना या असहमति जताने के शब्द\')">💼 Office & Email</button>' +
-                '<button class="chip" onclick="runProReverseSearch(\'जो बहुत कम बोलता हो या शांत रहता हो\')">🧠 One-Word (Exams)</button>' +
-                '<button class="chip" onclick="runProReverseSearch(\'बिना स्वार्थ दूसरों की मदद करने वाला\')">💬 Daily Emotions</button>' +
-                '<button class="chip" onclick="runProReverseSearch(\'प्रभावशाली और स्पष्ट भाषण देने वाला\')">🗣️ Public Speaking</button>' +
+                '<button class="chip rev-preset-chip" onclick="runProReverseSearch(\'ऑफिस में विनम्रता से मना करना या असहमति जताने के शब्द\', this)">💼 Office & Email</button>' +
+                '<button class="chip rev-preset-chip" onclick="runProReverseSearch(\'जो बहुत कम बोलता हो या शांत रहता हो\', this)">🧠 One-Word (Exams)</button>' +
+                '<button class="chip rev-preset-chip" onclick="runProReverseSearch(\'बिना स्वार्थ दूसरों की मदद करने वाला\', this)">💬 Daily Emotions</button>' +
+                '<button class="chip rev-preset-chip" onclick="runProReverseSearch(\'प्रभावशाली और स्पष्ट भाषण देने वाला\', this)">🗣️ Public Speaking</button>' +
             '</div>' +
             '<div id="revProResults" style="max-height:55vh; overflow-y:auto;"></div>';
     };
