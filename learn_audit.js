@@ -553,7 +553,7 @@
                     '</div>' +
                     '<div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">' +
                         '<button class="mini-spk" data-w="' + ew + '" data-h="' + eh + '" data-ex="' + exEn + '" onclick="playTeacherClips([{text:this.getAttribute(\'data-w\'),pause:350},{text:\'जिसका अर्थ है, \'+this.getAttribute(\'data-h\'),pause:400},{text:this.getAttribute(\'data-ex\'),pause:0}])">🔊</button>' +
-                        '<button class="step-tab" data-w="' + ew + '" onclick="closeModal(\'reverseModal\'); quickSearch(this.getAttribute(\'data-w\'))" style="font-size:12px; padding:6px 10px; color:#38bdf8; border-color:#0284c7;">देखें ➔</button>' +
+                        '<button class="step-tab" data-w="' + ew + '" onclick="closeModal(\'reverseFinderModal\'); quickSearch(this.getAttribute(\'data-w\'))" style="font-size:12px; padding:6px 10px; color:#38bdf8; border-color:#0284c7;">देखें ➔</button>' +
                     '</div>' +
                 '</div>' +
                 (exEn ? '<div style="background:#1e293b; border-left:3px solid #10b981; padding:7px 10px; border-radius:6px; margin-top:8px; font-size:12.5px; color:#e2e8f0;">' +
