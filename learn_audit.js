@@ -665,7 +665,7 @@
                 '<h3 style="color:#a5b4fc;">📖 Study Guide (ऐप उपयोग मार्गदर्शिका)</h3>' +
                 '<button onclick="closeStudyGuide()" style="background:none; color:#94a3b8; font-size:18px; border:none; cursor:pointer;">✖</button>' +
             '</div>' +
-            '<div style="display:flex; flex-direction:column; gap:10px; font-size:13px; color:#e2e8f0; line-height:1.55;">' +
+            '<div style="display:flex; flex-direction:column; gap:10px; font-size:13px; color:#e2e8f0; line-height:1.55; max-height:68vh; overflow-y:auto; padding-right:6px;">' +
                 sections.map(function(s) {
                     return '<div style="background:#0f172a; padding:11px 13px; border-radius:10px; border-left:3px solid ' + s.color + ';">' +
                         '<strong style="color:' + s.color + '; font-size:13.5px;">' + s.title + '</strong>' +
