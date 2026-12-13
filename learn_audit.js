@@ -745,7 +745,25 @@
             navActionBtn.innerText = '⏳ खुल रहा है...';
         }
 
-        const spkBtn = e.target.closest('.mini-spk, .btn-speak, button[onclick*="speak"], button[onclick*="teach"], button[onclick*="playTeacherClips"], button[onclick*="playVisualStoryPlayer"]');
+        const anyBtn = e.target.closest('button');
+        const btnTxt = anyBtn ? (anyBtn.innerText || '') : '';
+        const btnAct = anyBtn ? (anyBtn.getAttribute('onclick') || '') : '';
+        const isTopNavTab = anyBtn && (anyBtn.closest('.nav-tabs') || anyBtn.id === 'walkingAudioBtn');
+        const isAudioButton = anyBtn && !isTopNavTab && (
+            anyBtn.classList.contains('mini-spk') ||
+            anyBtn.classList.contains('btn-speak') ||
+            btnTxt.indexOf('सुनें') !== -1 ||
+            btnTxt.indexOf('कहानी') !== -1 && btnTxt.indexOf('▶️') !== -1 ||
+            btnTxt.indexOf('🔊') !== -1 ||
+            btnTxt.indexOf('🎧') !== -1 ||
+            btnAct.indexOf('speak') !== -1 ||
+            btnAct.indexOf('teach') !== -1 ||
+            btnAct.indexOf('playTeacherClips') !== -1 ||
+            btnAct.indexOf('playVisualStoryPlayer') !== -1 ||
+            btnAct.indexOf('playCard') !== -1 ||
+            btnAct.indexOf('playQuiz') !== -1
+        );
+        const spkBtn = isAudioButton ? anyBtn : null;
         if (!spkBtn) return;
 
         if (activeSpkBtn === spkBtn) {
