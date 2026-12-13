@@ -198,20 +198,26 @@
     }
 
     window.saveCurrentStoryWords = function() {
+        if (typeof savedWords === 'undefined') return 0;
         const g = window.storyGlossary || {};
-        const keys = Object.keys(g);
-        if (!keys.length || typeof savedWords === 'undefined') return 0;
+        const storyBox = document.getElementById('storyBox');
+        const domWords = storyBox ? Array.from(storyBox.querySelectorAll('.highlight-word')).map(function(el) { return el.innerText.trim(); }) : [];
+        const allCandidates = Object.keys(g).concat(domWords);
         let addedCount = 0;
-        keys.forEach(function(k) {
-            const info = g[k] || {};
-            const properWord = k.charAt(0).toUpperCase() + k.slice(1);
+
+        allCandidates.forEach(function(rawW) {
+            const cleanW = String(rawW || '').trim();
+            if (!cleanW) return;
+            const properWord = cleanW.charAt(0).toUpperCase() + cleanW.slice(1);
+            const gKey = Object.keys(g).find(function(k) { return k.toLowerCase() === cleanW.toLowerCase(); });
+            const info = gKey ? (g[gKey] || {}) : {};
             const exists = savedWords.some(function(item) {
                 return String(item.word || '').toLowerCase() === properWord.toLowerCase();
             });
             if (!exists) {
                 savedWords.push({
                     word: properWord,
-                    hindi: info.hindi || '',
+                    hindi: info.hindi || 'Story Word',
                     personalSentence: info.root ? ('Root: ' + info.root) : '',
                     fullData: null
                 });
@@ -250,31 +256,39 @@
         }, 1000);
     };
 
-    function isStoryOnLastScene() {
-        const storyView = document.getElementById('view-story');
-        if (!storyView || !storyView.classList.contains('active')) return false;
-        const txt = storyView.innerText || '';
-        const m = txt.match(/Scene\s+(\d+)\s*\/\s*(\d+)/i);
-        return m && parseInt(m[1], 10) >= parseInt(m[2], 10);
-    }
+    const origStartStepFn = window.startGuidedStep;
+    window.startGuidedStep = function(stepNum) {
+        if (stepNum === 3 || stepNum === 4) {
+            window.saveCurrentStoryWords();
+        }
+        origStartStepFn(stepNum);
+    };
 
-    const origPlayLessonFn = window.playTeacherClips;
-    if (typeof origPlayLessonFn === 'function') {
-        window.playTeacherClips = function(clips, onComplete) {
-            const learnView = document.getElementById('view-learn');
-            const isFullLesson = learnView && learnView.classList.contains('active') && Array.isArray(clips) && clips.length >= 4;
-            origPlayLessonFn(clips, function() {
-                if (typeof onComplete === 'function') onComplete();
-                if (isFullLesson) {
-                    window.autoSaveCurrentLearnedWord();
-                    window.triggerAutoNextStep(2, '② कहानी प्रयोग');
-                } else if (isStoryOnLastScene()) {
-                    window.saveCurrentStoryWords();
-                    window.triggerStoryToCardsCountdown();
-                }
-            });
-        };
-    }
+    let storyAudioStarted = false;
+    document.addEventListener('click', function(e) {
+        const b = e.target.closest('button');
+        const txt = b ? (b.innerText || '') : '';
+        if (b && b.closest('#view-story') && (txt.indexOf('सुनें') !== -1 || txt.indexOf('Pause') !== -1)) {
+            storyAudioStarted = true;
+        }
+    }, true);
+
+    setInterval(function() {
+        const storyView = document.getElementById('view-story');
+        if (!storyAudioStarted || !storyView || !storyView.classList.contains('active')) return;
+        const isPaused = !!window.__APP_AUDIO_PAUSED;
+        const isPlaying = (typeof activeAudio !== 'undefined' && activeAudio && !activeAudio.paused) ||
+                          (window.speechSynthesis && window.speechSynthesis.speaking);
+        const viewTxt = storyView.innerText || '';
+        const sceneMatch = viewTxt.match(/Scene\s+(\d+)\s*\/\s*(\d+)/i);
+        const atEnd = sceneMatch && parseInt(sceneMatch[1], 10) >= parseInt(sceneMatch[2], 10);
+
+        if (atEnd && !isPlaying && !isPaused) {
+            storyAudioStarted = false;
+            window.saveCurrentStoryWords();
+            window.triggerStoryToCardsCountdown();
+        }
+    }, 900);
 
     mountGuidedPathUI();
 })();
