@@ -785,6 +785,7 @@
             setSpeakerStateUI(spkBtn, 'playing');
         }
     }, true);
+    
     const glowStyle = document.createElement('style');
     glowStyle.innerHTML =
         '.spk-live-playing { background: rgba(16, 185, 129, 0.28) !important; border-color: #34d399 !important; color: #fde047 !important; box-shadow: 0 0 12px rgba(52, 211, 153, 0.75) !important; transform: scale(1.06); transition: 0.15s; }' +
