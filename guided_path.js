@@ -256,20 +256,54 @@
         }, 1000);
     };
 
-    const origStartStepFn = window.startGuidedStep;
-    window.startGuidedStep = function(stepNum) {
-        if (stepNum === 3 || stepNum === 4) {
-            window.saveCurrentStoryWords();
-        }
-        origStartStepFn(stepNum);
-    };
+    if (typeof window.renderWordData === 'function') {
+        const origRenderForPath = window.renderWordData;
+        window.renderWordData = function(data) {
+            origRenderForPath(data);
+            if (data && data.word) {
+                updateGuidedBarUI(1, data.word);
+                const banner = document.getElementById('autoStepBannerMsg');
+                if (banner) banner.innerHTML = 'पाठ सुनें या अगला चरण चुनें (शब्द स्वतः Save होगा)';
+            }
+        };
+    }
+
+    const origPlayLessonFn = window.playTeacherClips;
+    if (typeof origPlayLessonFn === 'function') {
+        window.playTeacherClips = function(clips, onComplete) {
+            const learnView = document.getElementById('view-learn');
+            const isFullLesson = learnView && learnView.classList.contains('active') && Array.isArray(clips) && clips.length >= 4;
+            origPlayLessonFn(clips, function() {
+                if (typeof onComplete === 'function') onComplete();
+                if (isFullLesson) {
+                    window.autoSaveCurrentLearnedWord();
+                    window.triggerAutoNextStep(2, '② कहानी प्रयोग');
+                }
+            });
+        };
+    }
 
     let storyAudioStarted = false;
+    let lastSceneArrivalTs = 0;
+    window.__savedCardsSeenCount = 0;
+
     document.addEventListener('click', function(e) {
         const b = e.target.closest('button');
         const txt = b ? (b.innerText || '') : '';
+
         if (b && b.closest('#view-story') && (txt.indexOf('सुनें') !== -1 || txt.indexOf('Pause') !== -1)) {
             storyAudioStarted = true;
+            lastSceneArrivalTs = Date.now();
+        }
+
+        if (b && b.closest('#view-cards') && (txt.indexOf('अगला') !== -1 || txt.indexOf('Flip') !== -1)) {
+            const totalSaved = (typeof savedWords !== 'undefined' && savedWords.length) ? savedWords.length : 1;
+            if (txt.indexOf('अगला') !== -1) {
+                window.__savedCardsSeenCount = (window.__savedCardsSeenCount || 0) + 1;
+                if (window.__savedCardsSeenCount >= totalSaved) {
+                    window.triggerCardsToQuizCountdown();
+                }
+            }
         }
     }, true);
 
@@ -284,11 +318,26 @@
         const atEnd = sceneMatch && parseInt(sceneMatch[1], 10) >= parseInt(sceneMatch[2], 10);
 
         if (atEnd && !isPlaying && !isPaused) {
+            if (Date.now() - lastSceneArrivalTs < 2800) return;
             storyAudioStarted = false;
             window.saveCurrentStoryWords();
             window.triggerStoryToCardsCountdown();
+        } else if (atEnd && isPlaying) {
+            lastSceneArrivalTs = Date.now();
         }
-    }, 900);
+    }, 800);
+
+    const origSwitchForCards = window.switchView;
+    if (typeof origSwitchForCards === 'function') {
+        window.switchView = function(v) {
+            origSwitchForCards(v);
+            if (v === 'cards') {
+                window.__savedCardsSeenCount = 0;
+                setTimeout(function() { window.activateSavedCardsDeckDefault(); }, 180);
+            }
+        };
+    }
 
     mountGuidedPathUI();
 })();
+
