@@ -24,6 +24,41 @@ def load_api_key():
 
 API_KEY = load_api_key()
 
+import hashlib
+
+def init_ai_cache():
+    try:
+        conn = sqlite3.connect("vocab.db")
+        conn.execute("CREATE TABLE IF NOT EXISTS ai_cache (cache_key TEXT PRIMARY KEY, response_json TEXT)")
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
+init_ai_cache()
+
+def get_cached_ai(key):
+    try:
+        conn = sqlite3.connect("vocab.db")
+        cur = conn.cursor()
+        cur.execute("SELECT response_json FROM ai_cache WHERE cache_key = ?", (key,))
+        row = cur.fetchone()
+        conn.close()
+        if row:
+            return json.loads(row[0])
+    except Exception:
+        pass
+    return None
+
+def save_cached_ai(key, data_obj):
+    try:
+        conn = sqlite3.connect("vocab.db")
+        conn.execute("INSERT OR REPLACE INTO ai_cache (cache_key, response_json) VALUES (?, ?)", (key, json.dumps(data_obj)))
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
 def lookup_local_db(word):
     if not os.path.exists("vocab.db"):
         return None
@@ -47,7 +82,17 @@ class VocabHandler(SimpleHTTPRequestHandler):
             word = post_data.get("word", "").strip()
             prompt = post_data.get("prompt", "")
 
-            # Pehle 3 lakh shabdon wale local database (vocab.db) mein check karein
+            raw_sig = f"{word.lower()}::{prompt[:140]}"
+            c_key = hashlib.sha256(raw_sig.encode("utf-8")).hexdigest()
+            cached_res = get_cached_ai(c_key)
+            if cached_res:
+                cached_res["from_cache"] = True
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps(cached_res).encode("utf-8"))
+                return
+
             db_info = lookup_local_db(word)
             if db_info:
                 prompt += f"\n\n[VERIFIED ETYMOLOGY DATABASE INFO for '{word}': Roots = {db_info['roots']} | English Definition = {db_info['definition']}. Use this verified root breakdown as your primary reference!]"
@@ -58,15 +103,22 @@ class VocabHandler(SimpleHTTPRequestHandler):
 
             req_body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
             req = urllib.request.Request(url, data=req_body, headers={"Content-Type": "application/json"})
-            
+
             try:
-                with urllib.request.urlopen(req) as resp:
+                with urllib.request.urlopen(req, timeout=12) as resp:
                     res_data = json.loads(resp.read().decode("utf-8"))
                     res_data["from_db"] = bool(db_info)
+                    if "candidates" in res_data:
+                        save_cached_ai(c_key, res_data)
                     self.send_response(200)
                     self.send_header("Content-Type", "application/json")
                     self.end_headers()
                     self.wfile.write(json.dumps(res_data).encode("utf-8"))
+            except Exception as e:
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": {"message": str(e)}}).encode("utf-8"))
             except Exception as e:
                 self.send_response(500)
                 self.send_header("Content-Type", "application/json")
