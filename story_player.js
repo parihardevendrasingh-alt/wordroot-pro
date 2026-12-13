@@ -342,7 +342,10 @@
         let idx = 0;
 
         function playStep() {
-            if (idx >= storyScenes.length) return;
+            if (idx >= storyScenes.length) {
+                if (typeof window.onVisualStoryCompleted === 'function') window.onVisualStoryCompleted();
+                return;
+            }
             clearWordTimers();
             const sc = storyScenes[idx];
             const raw = lang === 'en' ? (sc.en || '') : (sc.hi || '');
