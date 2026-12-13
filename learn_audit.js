@@ -739,6 +739,34 @@
     };
 
     let lastAudioClickTs = 0;
+    window.__APP_AUDIO_PAUSED = false;
+    window.__APP_ACTIVE_AUDIO_OBJ = null;
+
+    const origAudioPlay = window.Audio.prototype.play;
+    window.Audio.prototype.play = function() {
+        window.__APP_ACTIVE_AUDIO_OBJ = this;
+        if (window.__APP_AUDIO_PAUSED) {
+            return Promise.resolve();
+        }
+        return origAudioPlay.apply(this, arguments);
+    };
+
+    const origStoryPlayerFn = window.playVisualStoryPlayer;
+    if (typeof origStoryPlayerFn === 'function') {
+        window.playVisualStoryPlayer = function(lang) {
+            window.__APP_AUDIO_PAUSED = false;
+            isInternalRestart = true;
+            origStoryPlayerFn(lang);
+            setTimeout(function() { isInternalRestart = false; }, 100);
+        };
+    }
+
+    const origSwitchViewFn = window.switchView;
+    if (typeof origSwitchViewFn === 'function') {
+        window.switchView = function(v) {
+            try { origSwitchViewFn(v); } catch (e) {}
+        };
+    }
 
     document.addEventListener('click', function(e) {
         const navActionBtn = e.target.closest('button');
@@ -755,7 +783,8 @@
             anyBtn.classList.contains('mini-spk') ||
             anyBtn.classList.contains('btn-speak') ||
             btnTxt.indexOf('सुनें') !== -1 ||
-            (btnTxt.indexOf('कहानी') !== -1 && btnTxt.indexOf('▶️') !== -1) ||
+            btnTxt.indexOf('Pause') !== -1 ||
+            btnTxt.indexOf('Resume') !== -1 ||
             btnTxt.indexOf('🔊') !== -1 ||
             btnTxt.indexOf('🎧') !== -1 ||
             btnAct.indexOf('speak') !== -1 ||
@@ -775,6 +804,7 @@
 
             if (now - lastAudioClickTs < 320) {
                 lastAudioClickTs = 0;
+                window.__APP_AUDIO_PAUSED = false;
                 isInternalRestart = false;
                 window.stopAllAudio();
                 return;
@@ -783,19 +813,26 @@
 
             if (!isAudioPausedState) {
                 isAudioPausedState = true;
-                if (typeof activeAudio !== 'undefined' && activeAudio && !activeAudio.paused) activeAudio.pause();
+                window.__APP_AUDIO_PAUSED = true;
+                if (window.__APP_ACTIVE_AUDIO_OBJ && !window.__APP_ACTIVE_AUDIO_OBJ.paused) {
+                    window.__APP_ACTIVE_AUDIO_OBJ.pause();
+                }
                 document.querySelectorAll('audio').forEach(function(a) { if (!a.paused) a.pause(); });
                 if (window.speechSynthesis && window.speechSynthesis.speaking) window.speechSynthesis.pause();
                 setSpeakerStateUI(spkBtn, 'paused');
             } else {
                 isAudioPausedState = false;
-                if (typeof activeAudio !== 'undefined' && activeAudio && activeAudio.paused) activeAudio.play().catch(function() {});
-                document.querySelectorAll('audio').forEach(function(a) { if (a.paused && a.currentTime > 0) a.play().catch(function() {}); });
+                window.__APP_AUDIO_PAUSED = false;
+                if (window.__APP_ACTIVE_AUDIO_OBJ && window.__APP_ACTIVE_AUDIO_OBJ.paused) {
+                    origAudioPlay.apply(window.__APP_ACTIVE_AUDIO_OBJ).catch(function() {});
+                }
+                document.querySelectorAll('audio').forEach(function(a) { if (a.paused && a.currentTime > 0) origAudioPlay.apply(a).catch(function() {}); });
                 if (window.speechSynthesis && window.speechSynthesis.paused) window.speechSynthesis.resume();
                 setSpeakerStateUI(spkBtn, 'playing');
             }
         } else {
             lastAudioClickTs = now;
+            window.__APP_AUDIO_PAUSED = false;
             isInternalRestart = false;
             window.stopAllAudio();
             activeSpkBtn = spkBtn;
