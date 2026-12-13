@@ -783,5 +783,58 @@
             setSpeakerStateUI(spkBtn, 'playing');
         }
     }, true);
+    const MAIN_WORD_CACHE_KEY = 'wordroot_main_word_cache_v1';
+    function getMainWordCache() {
+        try { return JSON.parse(localStorage.getItem(MAIN_WORD_CACHE_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function setMainWordCache(w, dataObj) {
+        if (!w || !dataObj) return;
+        const c = getMainWordCache();
+        c[w.trim().toLowerCase()] = dataObj;
+        try { localStorage.setItem(MAIN_WORD_CACHE_KEY, JSON.stringify(c)); } catch (e) {}
+    }
+
+    if (typeof window.renderWordData === 'function') {
+        const prevRenderWordData = window.renderWordData;
+        window.renderWordData = function(data) {
+            if (data && data.word) setMainWordCache(data.word, data);
+            prevRenderWordData(data);
+        };
+    }
+
+    if (typeof window.quickSearch === 'function') {
+        const origQuickSearch = window.quickSearch;
+        window.quickSearch = function(word) {
+            const cleanW = String(word || '').trim();
+            if (!cleanW) return;
+            const hit = getMainWordCache()[cleanW.toLowerCase()];
+            if (hit && typeof window.renderWordData === 'function') {
+                const inp = document.getElementById('searchInput');
+                if (inp) inp.value = cleanW;
+                window.renderWordData(hit);
+                return;
+            }
+            origQuickSearch(cleanW);
+        };
+    }
+
+    const origFetchFn = window.fetch;
+    window.fetch = function(url, options) {
+        if (typeof url === 'string' && url.indexOf('/api/') !== -1) {
+            const controller = new AbortController();
+            const timerId = setTimeout(function() { controller.abort(); }, 9000);
+            const mergedOpts = Object.assign({}, options || {}, { signal: controller.signal });
+            return origFetchFn(url, mergedOpts).finally(function() { clearTimeout(timerId); });
+        }
+        return origFetchFn(url, options);
+    };
+
+    setTimeout(function() {
+        origFetchFn('/api/root_words', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ root: 'THERM', meaning: '' })
+        }).catch(function() {});
+    }, 300);
 })();
     
