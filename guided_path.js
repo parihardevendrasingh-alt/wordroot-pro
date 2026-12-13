@@ -342,6 +342,42 @@
 
     window.__quizMistakesQueue = [];
     window.__quizQuestionsAnswered = 0;
+    let quizAutoNextTimer = null;
+
+    function scheduleQuizNextAfterDelay(ms, msgText) {
+        if (quizAutoNextTimer) clearTimeout(quizAutoNextTimer);
+        window.__qStop = false;
+        const stEl = document.getElementById('quizProgressStatusTxt');
+        if (stEl && msgText) {
+            stEl.innerHTML = msgText + ' <button class="step-tab" style="padding:2px 8px; font-size:11px;" onclick="window.__qStop=true;">यहीं रुकें</button>';
+        }
+        quizAutoNextTimer = setTimeout(function() {
+            const isAudioPlaying = (typeof activeAudio !== 'undefined' && activeAudio && !activeAudio.paused) ||
+                                   (window.speechSynthesis && window.speechSynthesis.speaking);
+            if (!window.__qStop && !isAudioPlaying) {
+                window.nextSmartQuizQuestion();
+            }
+        }, ms);
+    }
+
+    const origSpeakQuizExpFn = window.speakSmartQuizExplanation;
+    if (typeof origSpeakQuizExpFn === 'function') {
+        window.speakSmartQuizExplanation = function() {
+            if (quizAutoNextTimer) clearTimeout(quizAutoNextTimer);
+            window.__qStop = true;
+            origSpeakQuizExpFn();
+            const expCheckLoop = setInterval(function() {
+                const isPaused = !!window.__APP_AUDIO_PAUSED;
+                const isPlaying = (typeof activeAudio !== 'undefined' && activeAudio && !activeAudio.paused) ||
+                                  (window.speechSynthesis && window.speechSynthesis.speaking);
+                if (!isPlaying && !isPaused) {
+                    clearInterval(expCheckLoop);
+                    scheduleQuizNextAfterDelay(1500, '🔊 व्याख्या पूरी हुई! <strong>1.5 सेकंड</strong> में अगला Saved प्रश्न आ रहा है...');
+                }
+            }, 600);
+        };
+    }
+
     const origCheckQuizFn = window.checkSmartQuizOption;
     if (typeof origCheckQuizFn === 'function') {
         window.checkSmartQuizOption = function(btn) {
@@ -362,13 +398,19 @@
             window.__quizQuestionsAnswered = (window.__quizQuestionsAnswered || 0) + 1;
             const totalSaved = (typeof savedWords !== 'undefined' && savedWords.length) ? savedWords.length : 4;
             const stEl = document.getElementById('quizProgressStatusTxt');
-            if (stEl) {
-                if (window.__quizQuestionsAnswered >= totalSaved && window.__quizMistakesQueue.length === 0) {
+            const isAllDone = (window.__quizQuestionsAnswered >= totalSaved && window.__quizMistakesQueue.length === 0);
+
+            if (quizAutoNextTimer) clearTimeout(quizAutoNextTimer);
+
+            if (isAllDone) {
+                if (stEl) {
                     stEl.innerHTML = '<strong style="color:#34d399;">🎉 शाबाश! सभी Saved शब्दों का क्विज़ पूरा हुआ — अब Audio में सुनें या नया शब्द सीखें:</strong>';
-                } else if (window.__quizMistakesQueue.length > 0) {
-                    stEl.innerHTML = '🔁 ' + window.__quizMistakesQueue.length + ' गलत शब्द अभ्यास के अंत में दोहराया जाएगा।';
-                } else {
-                    stEl.innerHTML = 'प्रगति: <strong>' + Math.min(window.__quizQuestionsAnswered, totalSaved) + ' / ' + totalSaved + '</strong> शब्द पूरे';
+                }
+            } else if (!isWrong) {
+                scheduleQuizNextAfterDelay(2300, '✅ सही उत्तर! <strong>2 सेकंड</strong> में अगला Saved प्रश्न आ रहा है (या <strong>🔊 व्याख्या सुनें</strong> दबाएं)...');
+            } else {
+                if (stEl) {
+                    stEl.innerHTML = '🔁 पहले <strong>🔊 व्याख्या सुनें</strong> (व्याख्या पूरी होते ही अगला प्रश्न आ जाएगा) या <strong>अगला प्रश्न ➡️</strong> दबाएं।';
                 }
             }
         };
