@@ -678,8 +678,8 @@
     };
     const glowStyle = document.createElement('style');
     glowStyle.innerHTML =
-        '.spk-live-playing { background: rgba(16, 185, 129, 0.28) !important; border-color: #34d399 !important; color: #fde047 !important; box-shadow: 0 0 12px rgba(52, 211, 153, 0.75) !important; transform: scale(1.06); transition: 0.15s; }' +
-        '.spk-live-paused { background: rgba(245, 158, 11, 0.25) !important; border-color: #fbbf24 !important; color: #fde047 !important; box-shadow: 0 0 8px rgba(245, 158, 11, 0.55) !important; transition: 0.15s; }' +
+        '.spk-live-playing { background: rgba(16, 185, 129, 0.30) !important; border-color: #34d399 !important; color: #fde047 !important; box-shadow: 0 0 14px rgba(52, 211, 153, 0.85) !important; transform: scale(1.07); transition: 0.15s; }' +
+        '.spk-live-paused { background: rgba(245, 158, 11, 0.28) !important; border-color: #fbbf24 !important; color: #fde047 !important; box-shadow: 0 0 10px rgba(245, 158, 11, 0.65) !important; transition: 0.15s; }' +
         '.btn-click-active { background: #4f46e5 !important; color: #ffffff !important; border-color: #818cf8 !important; box-shadow: 0 0 10px rgba(99, 102, 241, 0.7) !important; }';
     document.head.appendChild(glowStyle);
 
@@ -687,6 +687,7 @@
     let activeSpkOrigText = '';
     let isAudioPausedState = false;
     let singleClickTimer = null;
+    let isInternalRestart = false;
 
     function resetActiveSpeakerUI() {
         if (activeSpkBtn) {
@@ -700,9 +701,7 @@
 
     function setSpeakerStateUI(btn, state) {
         if (!btn) return;
-        if (activeSpkBtn && activeSpkBtn !== btn) {
-            resetActiveSpeakerUI();
-        }
+        if (activeSpkBtn && activeSpkBtn !== btn) resetActiveSpeakerUI();
         if (!activeSpkBtn) {
             activeSpkBtn = btn;
             activeSpkOrigText = btn.innerText;
@@ -722,24 +721,21 @@
     const origStopAllFn = window.stopAllAudio;
     window.stopAllAudio = function() {
         if (typeof origStopAllFn === 'function') origStopAllFn();
-        resetActiveSpeakerUI();
+        if (!isInternalRestart) resetActiveSpeakerUI();
     };
+
     const origPlayTeacherFn = window.playTeacherClips;
     window.playTeacherClips = function(clips, onComplete) {
-        const currentBtn = activeSpkBtn;
-        const currentOrig = activeSpkOrigText;
-        if (typeof origStopAllFn === 'function') origStopAllFn();
-        if (currentBtn) {
-            activeSpkBtn = currentBtn;
-            activeSpkOrigText = currentOrig;
-            setSpeakerStateUI(currentBtn, 'playing');
-        }
+        isInternalRestart = true;
+        if (activeSpkBtn) setSpeakerStateUI(activeSpkBtn, 'playing');
         if (typeof origPlayTeacherFn === 'function') {
             origPlayTeacherFn(clips, function() {
-                resetActiveSpeakerUI();
+                isInternalRestart = false;
                 if (typeof onComplete === 'function') onComplete();
+                if (!isInternalRestart) resetActiveSpeakerUI();
             });
         }
+        setTimeout(function() { isInternalRestart = false; }, 80);
     };
 
     document.addEventListener('click', function(e) {
@@ -759,6 +755,7 @@
             if (singleClickTimer) {
                 clearTimeout(singleClickTimer);
                 singleClickTimer = null;
+                isInternalRestart = false;
                 window.stopAllAudio();
                 return;
             }
@@ -779,6 +776,7 @@
             }, 240);
         } else {
             if (singleClickTimer) { clearTimeout(singleClickTimer); singleClickTimer = null; }
+            isInternalRestart = false;
             resetActiveSpeakerUI();
             activeSpkBtn = spkBtn;
             activeSpkOrigText = spkBtn.innerText;
