@@ -197,15 +197,80 @@
         };
     }
 
+    window.saveCurrentStoryWords = function() {
+        const g = window.storyGlossary || {};
+        const keys = Object.keys(g);
+        if (!keys.length || typeof savedWords === 'undefined') return 0;
+        let addedCount = 0;
+        keys.forEach(function(k) {
+            const info = g[k] || {};
+            const properWord = k.charAt(0).toUpperCase() + k.slice(1);
+            const exists = savedWords.some(function(item) {
+                return String(item.word || '').toLowerCase() === properWord.toLowerCase();
+            });
+            if (!exists) {
+                savedWords.push({
+                    word: properWord,
+                    hindi: info.hindi || '',
+                    personalSentence: info.root ? ('Root: ' + info.root) : '',
+                    fullData: null
+                });
+                addedCount++;
+            }
+        });
+        try { localStorage.setItem('wordroot_saved', JSON.stringify(savedWords)); } catch (e) {}
+        if (typeof updateSavedUI === 'function') updateSavedUI();
+        return addedCount;
+    };
+
+    window.triggerStoryToCardsCountdown = function() {
+        const bridge = document.getElementById('storyToCardsBridge');
+        if (!bridge) return;
+        let sec = 3;
+        if (window.__storyNextTimer) clearInterval(window.__storyNextTimer);
+        const updateTxt = function(s) {
+            bridge.innerHTML =
+                '<div style="width:100%; background:#1e1b4b; border:1px solid #10b981; border-radius:10px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+                    '<span style="color:#6ee7b7; font-size:12.5px;">✅ कहानी के सभी शब्द <strong>Saved</strong> में जुड़ गए! <strong>' + s + 's</strong> में <strong>③ स्मार्ट कार्ड्स</strong> शुरू हो रहे हैं...</span>' +
+                    '<div style="display:flex; gap:6px;">' +
+                        '<button class="step-tab" onclick="clearInterval(window.__storyNextTimer); this.parentElement.parentElement.innerHTML=\'<span style=color:#fbbf24;font-size:12px;>⏸️ यहीं रुके हैं</span><button class=btn-search style=background:#4f46e5; onclick=startGuidedStep(3)>③ स्मार्ट कार्ड्स पर जाएं ➔</button>\'">यहीं रुकें</button>' +
+                        '<button class="btn-search" style="background:#4f46e5;" onclick="clearInterval(window.__storyNextTimer); startGuidedStep(3)">अभी जाएं ➔</button>' +
+                    '</div>' +
+                '</div>';
+        };
+        updateTxt(sec);
+        window.__storyNextTimer = setInterval(function() {
+            sec--;
+            if (sec <= 0) {
+                clearInterval(window.__storyNextTimer);
+                window.startGuidedStep(3);
+            } else {
+                updateTxt(sec);
+            }
+        }, 1000);
+    };
+
+    function isStoryOnLastScene() {
+        const storyView = document.getElementById('view-story');
+        if (!storyView || !storyView.classList.contains('active')) return false;
+        const txt = storyView.innerText || '';
+        const m = txt.match(/Scene\s+(\d+)\s*\/\s*(\d+)/i);
+        return m && parseInt(m[1], 10) >= parseInt(m[2], 10);
+    }
+
     const origPlayLessonFn = window.playTeacherClips;
     if (typeof origPlayLessonFn === 'function') {
         window.playTeacherClips = function(clips, onComplete) {
-            const isFullLesson = Array.isArray(clips) && clips.length >= 4;
+            const learnView = document.getElementById('view-learn');
+            const isFullLesson = learnView && learnView.classList.contains('active') && Array.isArray(clips) && clips.length >= 4;
             origPlayLessonFn(clips, function() {
                 if (typeof onComplete === 'function') onComplete();
                 if (isFullLesson) {
                     window.autoSaveCurrentLearnedWord();
                     window.triggerAutoNextStep(2, '② कहानी प्रयोग');
+                } else if (isStoryOnLastScene()) {
+                    window.saveCurrentStoryWords();
+                    window.triggerStoryToCardsCountdown();
                 }
             });
         };
@@ -213,4 +278,3 @@
 
     mountGuidedPathUI();
 })();
-
