@@ -676,5 +676,114 @@
 
         modalEl.classList.add('active');
     };
+    const glowStyle = document.createElement('style');
+    glowStyle.innerHTML =
+        '.spk-live-playing { background: rgba(16, 185, 129, 0.28) !important; border-color: #34d399 !important; color: #fde047 !important; box-shadow: 0 0 12px rgba(52, 211, 153, 0.75) !important; transform: scale(1.06); transition: 0.15s; }' +
+        '.spk-live-paused { background: rgba(245, 158, 11, 0.25) !important; border-color: #fbbf24 !important; color: #fde047 !important; box-shadow: 0 0 8px rgba(245, 158, 11, 0.55) !important; transition: 0.15s; }' +
+        '.btn-click-active { background: #4f46e5 !important; color: #ffffff !important; border-color: #818cf8 !important; box-shadow: 0 0 10px rgba(99, 102, 241, 0.7) !important; }';
+    document.head.appendChild(glowStyle);
+
+    let activeSpkBtn = null;
+    let activeSpkOrigText = '';
+    let isAudioPausedState = false;
+    let singleClickTimer = null;
+
+    function resetActiveSpeakerUI() {
+        if (activeSpkBtn) {
+            activeSpkBtn.classList.remove('spk-live-playing', 'spk-live-paused');
+            if (activeSpkOrigText) activeSpkBtn.innerText = activeSpkOrigText;
+            activeSpkBtn = null;
+            activeSpkOrigText = '';
+        }
+        isAudioPausedState = false;
+    }
+
+    function setSpeakerStateUI(btn, state) {
+        if (!btn) return;
+        if (activeSpkBtn && activeSpkBtn !== btn) {
+            resetActiveSpeakerUI();
+        }
+        if (!activeSpkBtn) {
+            activeSpkBtn = btn;
+            activeSpkOrigText = btn.innerText;
+        }
+        btn.classList.remove('spk-live-playing', 'spk-live-paused');
+        if (state === 'playing') {
+            btn.classList.add('spk-live-playing');
+            btn.innerText = activeSpkOrigText.indexOf(' ') !== -1 ? activeSpkOrigText.replace(/^[^\s]+/, '⏸️') : '⏸️';
+        } else if (state === 'paused') {
+            btn.classList.add('spk-live-paused');
+            btn.innerText = activeSpkOrigText.indexOf(' ') !== -1 ? activeSpkOrigText.replace(/^[^\s]+/, '▶️') : '▶️';
+        } else {
+            resetActiveSpeakerUI();
+        }
+    }
+
+    const origStopAllFn = window.stopAllAudio;
+    window.stopAllAudio = function() {
+        if (typeof origStopAllFn === 'function') origStopAllFn();
+        resetActiveSpeakerUI();
+    };
+    const origPlayTeacherFn = window.playTeacherClips;
+    window.playTeacherClips = function(clips, onComplete) {
+        const currentBtn = activeSpkBtn;
+        const currentOrig = activeSpkOrigText;
+        if (typeof origStopAllFn === 'function') origStopAllFn();
+        if (currentBtn) {
+            activeSpkBtn = currentBtn;
+            activeSpkOrigText = currentOrig;
+            setSpeakerStateUI(currentBtn, 'playing');
+        }
+        if (typeof origPlayTeacherFn === 'function') {
+            origPlayTeacherFn(clips, function() {
+                resetActiveSpeakerUI();
+                if (typeof onComplete === 'function') onComplete();
+            });
+        }
+    };
+
+    document.addEventListener('click', function(e) {
+        const navActionBtn = e.target.closest('button');
+        if (navActionBtn && navActionBtn.innerText && navActionBtn.innerText.indexOf('देखें') !== -1) {
+            navActionBtn.classList.add('btn-click-active');
+            navActionBtn.innerText = '⏳ खुल रहा है...';
+        }
+
+        const spkBtn = e.target.closest('.mini-spk, .btn-speak, button[onclick*="speak"], button[onclick*="teach"], button[onclick*="playTeacherClips"], button[onclick*="playVisualStoryPlayer"]');
+        if (!spkBtn) return;
+
+        if (activeSpkBtn === spkBtn) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            if (singleClickTimer) {
+                clearTimeout(singleClickTimer);
+                singleClickTimer = null;
+                window.stopAllAudio();
+                return;
+            }
+
+            singleClickTimer = setTimeout(function() {
+                singleClickTimer = null;
+                if (!isAudioPausedState) {
+                    isAudioPausedState = true;
+                    if (activeAudio && !activeAudio.paused) activeAudio.pause();
+                    if (window.speechSynthesis && window.speechSynthesis.speaking) window.speechSynthesis.pause();
+                    setSpeakerStateUI(spkBtn, 'paused');
+                } else {
+                    isAudioPausedState = false;
+                    if (activeAudio && activeAudio.paused) activeAudio.play().catch(function() {});
+                    if (window.speechSynthesis && window.speechSynthesis.paused) window.speechSynthesis.resume();
+                    setSpeakerStateUI(spkBtn, 'playing');
+                }
+            }, 240);
+        } else {
+            if (singleClickTimer) { clearTimeout(singleClickTimer); singleClickTimer = null; }
+            resetActiveSpeakerUI();
+            activeSpkBtn = spkBtn;
+            activeSpkOrigText = spkBtn.innerText;
+            setSpeakerStateUI(spkBtn, 'playing');
+        }
+    }, true);
 })();
     
