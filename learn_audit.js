@@ -446,7 +446,7 @@
                 '</div>' +
                 '<div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">' +
                     '<button class="mini-spk" data-w="' + ew + '" data-h="' + eh + '" onclick="playTeacherClips([{text:this.getAttribute(\'data-w\'),pause:350},{text:\'जिसका अर्थ है, \'+this.getAttribute(\'data-h\'),pause:0}])">🔊</button>' +
-                    '<button class="step-tab" data-w="' + ew + '" onclick="closeModal(\'tracksModal\'); quickSearch(this.getAttribute(\'data-w\'))" style="font-size:12px; padding:6px 10px; color:#38bdf8; border-color:#0284c7;">देखें ➔</button>' +
+                    '<button class="step-tab" data-w="' + ew + '" onclick="closeModal(\'levelTracksModal\'); quickSearch(this.getAttribute(\'data-w\'))" style="font-size:12px; padding:6px 10px; color:#38bdf8; border-color:#0284c7;">देखें ➔</button>' +
                 '</div>' +
             '</div>';
         }).join('');
