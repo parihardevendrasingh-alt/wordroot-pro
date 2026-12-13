@@ -1,33 +1,13 @@
 (function initAutoChainedGuidedEngine() {
     let autoStepTimer = null;
 
-    function getSavedWordsList() {
-        try { return JSON.parse(localStorage.getItem('wordroot_saved_words') || '[]'); } catch (e) { return []; }
-    }
-
     window.autoSaveCurrentLearnedWord = function() {
         const wEl = document.getElementById('displayWord');
         if (!wEl) return null;
         const cleanW = wEl.innerText.trim();
-        if (!cleanW) return null;
-        const pron = (document.getElementById('hindiPron') && document.getElementById('hindiPron').innerText.trim()) || '';
-        const hindi = (document.getElementById('hindiMeaning') && document.getElementById('hindiMeaning').innerText.trim()) || '';
-        const example = (document.getElementById('exampleSentence') && document.getElementById('exampleSentence').innerText.trim()) || '';
-
-        let saved = getSavedWordsList();
-        const exists = saved.some(function(item) {
-            return String(item.word || item).toLowerCase() === cleanW.toLowerCase();
-        });
-        if (!exists) {
-            saved.push({
-                word: cleanW,
-                pron: pron,
-                hindi: hindi,
-                example: example,
-                savedAt: Date.now()
-            });
-            try { localStorage.setItem('wordroot_saved_words', JSON.stringify(saved)); } catch (e) {}
-            if (typeof updateSavedCount === 'function') updateSavedCount();
+        if (!cleanW || cleanW.endsWith('...')) return null;
+        if (typeof saveCurrentWord === 'function') {
+            saveCurrentWord();
         }
         return cleanW;
     };
@@ -45,20 +25,62 @@
         window.cancelAutoStepTransition();
         let sec = 3;
         const banner = document.getElementById('autoStepBannerMsg');
-        if (banner) {
-            banner.innerHTML = '✅ शब्द <strong>Saved</strong> में जुड़ गया! <strong>' + sec + 's</strong> में अपने आप <strong>' + labelText + '</strong> शुरू हो रहा है... ' +
+        const renderMsg = function(s) {
+            if (!banner) return;
+            banner.innerHTML = '✅ शब्द <strong>Saved</strong> में जुड़ गया! <strong>' + s + 's</strong> में अपने आप <strong>' + labelText + '</strong> शुरू हो रहा है... ' +
                 '<button onclick="cancelAutoStepTransition()" style="margin-left:6px; padding:2px 8px; border-radius:6px; border:1px solid #fbbf24; background:transparent; color:#fde047; font-size:11px; cursor:pointer;">यहीं रुकें</button>';
-        }
+        };
+        renderMsg(sec);
         autoStepTimer = setInterval(function() {
             sec--;
             if (sec <= 0) {
                 window.cancelAutoStepTransition();
                 window.startGuidedStep(nextStepNum);
-            } else if (banner) {
-                banner.innerHTML = '✅ शब्द <strong>Saved</strong> में जुड़ गया! <strong>' + sec + 's</strong> में अपने आप <strong>' + labelText + '</strong> शुरू हो रहा है... ' +
-                    '<button onclick="cancelAutoStepTransition()" style="margin-left:6px; padding:2px 8px; border-radius:6px; border:1px solid #fbbf24; background:transparent; color:#fde047; font-size:11px; cursor:pointer;">यहीं रुकें</button>';
+            } else {
+                renderMsg(sec);
             }
         }, 1000);
+    };
+
+    window.generateStoryFromSavedWords = async function(targetWord) {
+        const box = document.getElementById('storyBox');
+        const audioCtrl = document.getElementById('storyAudioControls');
+        const tip = document.getElementById('storyWordTooltip');
+        if (tip) tip.style.display = 'none';
+        if (audioCtrl) audioCtrl.style.display = 'none';
+
+        const list = (typeof savedWords !== 'undefined' && Array.isArray(savedWords) && savedWords.length)
+            ? savedWords.slice(-5).map(function(s) { return s.word; })
+            : [targetWord || 'Thermometer'];
+        if (targetWord && !list.some(function(w) { return w.toLowerCase() === targetWord.toLowerCase(); })) {
+            list.push(targetWord);
+        }
+        const wordsStr = list.join(', ');
+        const storyInp = document.getElementById('storyWordsInput');
+        if (storyInp) storyInp.value = wordsStr;
+
+        if (box) {
+            box.innerHTML = '<div style="text-align:center; padding:24px; color:#c084fc;">⏳ आपके सीखे हुए शब्दों (<strong>' + wordsStr + '</strong>) से नैतिक कहानी तैयार हो रही है...</div>';
+        }
+
+        try {
+            const res = await fetch('/api/moral_story', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ words: wordsStr, used_themes: [] })
+            });
+            const data = await res.json();
+            if (data && Array.isArray(data.scenes) && data.scenes.length) {
+                window.CURATED_MORAL_STORIES = window.CURATED_MORAL_STORIES || [];
+                data.id = 'learned_story_' + Date.now();
+                window.CURATED_MORAL_STORIES.unshift(data);
+                if (typeof window.loadSpecificStoryByIndex === 'function') {
+                    window.loadSpecificStoryByIndex(0, false);
+                    return;
+                }
+            }
+        } catch (e) {}
+        if (typeof generateInteractiveStory === 'function') generateInteractiveStory();
     };
 
     window.startGuidedStep = function(stepNum) {
@@ -70,13 +92,12 @@
             if (typeof switchView === 'function') switchView('learn');
         } else if (stepNum === 2) {
             if (typeof switchView === 'function') switchView('story');
-            const storyInp = document.getElementById('storyWordInput');
-            if (storyInp) storyInp.value = savedWord;
-            if (typeof generateInteractiveStory === 'function') {
-                setTimeout(function() { generateInteractiveStory(); }, 250);
-            }
+            window.generateStoryFromSavedWords(savedWord);
         } else if (stepNum === 3) {
             if (typeof switchView === 'function') switchView('cards');
+            if (typeof setFlashDeck === 'function' && typeof savedWords !== 'undefined' && savedWords.length) {
+                setTimeout(function() { setFlashDeck('saved'); }, 150);
+            }
         } else if (stepNum === 4) {
             if (typeof switchView === 'function') switchView('quiz');
         }
@@ -120,13 +141,13 @@
                     '<button id="gStepBtn-3" onclick="startGuidedStep(3)" style="flex:1; min-width:105px; padding:7px 10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#94a3b8; font-size:12px; font-weight:600; cursor:pointer;">③ स्मार्ट कार्ड्स ➔</button>' +
                     '<button id="gStepBtn-4" onclick="startGuidedStep(4)" style="flex:1; min-width:105px; padding:7px 10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#94a3b8; font-size:12px; font-weight:600; cursor:pointer;">④ त्वरित क्विज़ ➔</button>' +
                 '</div>';
-            const wordCard = learnView.querySelector('.word-card') || learnView.firstElementChild;
+            const wordCard = learnView.querySelector('.card') || learnView.firstElementChild;
             if (wordCard) learnView.insertBefore(strip, wordCard);
         }
 
         const famBox = document.querySelector('#view-learn .family-box');
         if (famBox && !document.getElementById('toggleFamRevealBtn')) {
-            const famChips = famBox.querySelector('.family-chips') || famBox.querySelector('div:nth-child(2)');
+            const famChips = document.getElementById('relatedChips');
             if (famChips) {
                 famChips.style.display = 'none';
                 const revBtn = document.createElement('button');
