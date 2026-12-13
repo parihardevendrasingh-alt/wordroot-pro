@@ -23,7 +23,7 @@
 
     window.triggerAutoNextStep = function(nextStepNum, labelText) {
         window.cancelAutoStepTransition();
-        let sec = 3;
+        let sec = 2;
         const banner = document.getElementById('autoStepBannerMsg');
         const renderMsg = function(s) {
             if (!banner) return;
@@ -83,9 +83,29 @@
         if (typeof generateInteractiveStory === 'function') generateInteractiveStory();
     };
 
+    window.activateSavedCardsDeckDefault = function() {
+        const sw = (typeof savedWords !== 'undefined') ? savedWords : [];
+        if (sw.length && typeof window.loadSmartDeck === 'function') {
+            window.loadSmartDeck('saved');
+        }
+    };
+
+    window.activateSavedQuizDefault = function() {
+        const sw = (typeof savedWords !== 'undefined') ? savedWords : [];
+        if (sw.length >= 2 && typeof window.setSmartQuizSource === 'function') {
+            window.setSmartQuizSource('saved');
+        }
+    };
+
     window.startGuidedStep = function(stepNum) {
         window.cancelAutoStepTransition();
+        if (window.__storyNextTimer) clearTimeout(window.__storyNextTimer);
+        if (window.__cardsNextTimer) clearTimeout(window.__cardsNextTimer);
+
         const savedWord = window.autoSaveCurrentLearnedWord() || 'Thermometer';
+        if (stepNum === 3 || stepNum === 4) {
+            window.saveCurrentStoryWords();
+        }
         updateGuidedBarUI(stepNum, savedWord);
 
         if (stepNum === 1) {
@@ -95,11 +115,13 @@
             window.generateStoryFromSavedWords(savedWord);
         } else if (stepNum === 3) {
             if (typeof switchView === 'function') switchView('cards');
-            if (typeof setFlashDeck === 'function' && typeof savedWords !== 'undefined' && savedWords.length) {
-                setTimeout(function() { setFlashDeck('saved'); }, 150);
-            }
+            window.__savedCardsSeenCount = 0;
+            setTimeout(function() { window.activateSavedCardsDeckDefault(); }, 100);
         } else if (stepNum === 4) {
             if (typeof switchView === 'function') switchView('quiz');
+            window.__quizMistakesQueue = [];
+            window.__quizQuestionsAnswered = 0;
+            setTimeout(function() { window.activateSavedQuizDefault(); }, 100);
         }
     };
 
@@ -124,7 +146,7 @@
             }
         });
     }
-        function mountGuidedPathUI() {
+    function mountGuidedPathUI() {
         const learnView = document.getElementById('view-learn');
         if (learnView && !document.getElementById('guidedPathStrip')) {
             const strip = document.createElement('div');
@@ -183,19 +205,37 @@
             bridge2.innerHTML = '<button class="btn-search" style="background:#059669; padding:10px 16px;" onclick="startGuidedStep(4)">④ इस पाठ का क्विज़ दें ➔</button>';
             cardsView.appendChild(bridge2);
         }
+
+        const quizView = document.getElementById('view-quiz');
+        if (quizView && !document.getElementById('quizCompletionBridge')) {
+            const bridge3 = document.createElement('div');
+            bridge3.id = 'quizCompletionBridge';
+            bridge3.style.cssText = 'margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#0f172a; border:1px solid #334155; padding:10px 14px; border-radius:10px;';
+            bridge3.innerHTML =
+                '<span id="quizProgressStatusTxt" style="font-size:12px; color:#94a3b8;">🎯 Saved शब्दों का मूल्यांकन जारी है...</span>' +
+                '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+                    '<button class="btn-search" style="background:#0284c7; padding:9px 14px;" onclick="openSavedWordsHandsFreeAudio()">🎧 Audio में सुनें</button>' +
+                    '<button class="btn-search" style="background:#059669; padding:9px 14px;" onclick="startNextFreshWordLesson()">📚 नया शब्द सीखें ➔</button>' +
+                '</div>';
+            quizView.appendChild(bridge3);
+        }
     }
 
-    if (typeof window.renderWordData === 'function') {
-        const origRenderForPath = window.renderWordData;
-        window.renderWordData = function(data) {
-            origRenderForPath(data);
-            if (data && data.word) {
-                updateGuidedBarUI(1, data.word);
-                const banner = document.getElementById('autoStepBannerMsg');
-                if (banner) banner.innerHTML = 'पाठ सुनें या अगला चरण चुनें (शब्द स्वतः Save होगा)';
-            }
-        };
-    }
+    window.openSavedWordsHandsFreeAudio = function() {
+        if (typeof openWalkingAudio === 'function') {
+            openWalkingAudio();
+            setTimeout(function() {
+                if (typeof startWalkingTrack === 'function') startWalkingTrack('saved');
+            }, 150);
+        }
+    };
+
+    window.startNextFreshWordLesson = function() {
+        const samplePool = ['Benevolent', 'Chronicle', 'Eloquent', 'Credible', 'Spectator', 'Audible', 'Philanthropist', 'Perspective', 'Autograph', 'Harmony'];
+        const used = (typeof savedWords !== 'undefined' ? savedWords : []).map(function(s) { return s.word.toLowerCase(); });
+        const nextW = samplePool.find(function(w) { return used.indexOf(w.toLowerCase()) === -1; }) || 'Benevolent';
+        if (typeof quickSearch === 'function') quickSearch(nextW);
+    };
 
     window.saveCurrentStoryWords = function() {
         if (typeof savedWords === 'undefined') return 0;
@@ -229,31 +269,20 @@
         return addedCount;
     };
 
-    window.triggerStoryToCardsCountdown = function() {
+    window.onVisualStoryCompleted = function() {
+        window.saveCurrentStoryWords();
         const bridge = document.getElementById('storyToCardsBridge');
-        if (!bridge) return;
-        let sec = 3;
-        if (window.__storyNextTimer) clearInterval(window.__storyNextTimer);
-        const updateTxt = function(s) {
+        if (bridge) {
             bridge.innerHTML =
                 '<div style="width:100%; background:#1e1b4b; border:1px solid #10b981; border-radius:10px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
-                    '<span style="color:#6ee7b7; font-size:12.5px;">✅ कहानी के सभी शब्द <strong>Saved</strong> में जुड़ गए! <strong>' + s + 's</strong> में <strong>③ स्मार्ट कार्ड्स</strong> शुरू हो रहे हैं...</span>' +
-                    '<div style="display:flex; gap:6px;">' +
-                        '<button class="step-tab" onclick="clearInterval(window.__storyNextTimer); this.parentElement.parentElement.innerHTML=\'<span style=color:#fbbf24;font-size:12px;>⏸️ यहीं रुके हैं</span><button class=btn-search style=background:#4f46e5; onclick=startGuidedStep(3)>③ स्मार्ट कार्ड्स पर जाएं ➔</button>\'">यहीं रुकें</button>' +
-                        '<button class="btn-search" style="background:#4f46e5;" onclick="clearInterval(window.__storyNextTimer); startGuidedStep(3)">अभी जाएं ➔</button>' +
-                    '</div>' +
+                    '<span style="color:#6ee7b7; font-size:12.5px;">✅ कहानी पूरी हुई और सभी शब्द Saved में जुड़ गए! <strong>1 सेकंड</strong> में ③ स्मार्ट कार्ड्स पर जा रहे हैं...</span>' +
+                    '<button class="step-tab" onclick="clearTimeout(window.__storyNextTimer);">यहीं रुकें</button>' +
                 '</div>';
-        };
-        updateTxt(sec);
-        window.__storyNextTimer = setInterval(function() {
-            sec--;
-            if (sec <= 0) {
-                clearInterval(window.__storyNextTimer);
-                window.startGuidedStep(3);
-            } else {
-                updateTxt(sec);
-            }
-        }, 1000);
+        }
+        if (window.__storyNextTimer) clearTimeout(window.__storyNextTimer);
+        window.__storyNextTimer = setTimeout(function() {
+            window.startGuidedStep(3);
+        }, 1100);
     };
 
     if (typeof window.renderWordData === 'function') {
@@ -283,49 +312,84 @@
         };
     }
 
-    let storyAudioStarted = false;
-    let lastSceneArrivalTs = 0;
     window.__savedCardsSeenCount = 0;
-
-    document.addEventListener('click', function(e) {
-        const b = e.target.closest('button');
-        const txt = b ? (b.innerText || '') : '';
-
-        if (b && b.closest('#view-story') && (txt.indexOf('सुनें') !== -1 || txt.indexOf('Pause') !== -1)) {
-            storyAudioStarted = true;
-            lastSceneArrivalTs = Date.now();
-        }
-
-        if (b && b.closest('#view-cards') && (txt.indexOf('अगला') !== -1 || txt.indexOf('Flip') !== -1)) {
+    const origNextCardFn = window.nextSmartCard;
+    if (typeof origNextCardFn === 'function') {
+        window.nextSmartCard = function() {
+            origNextCardFn();
+            const savedBtn = document.getElementById('deckBtn-saved');
+            const isSavedDeckActive = savedBtn && savedBtn.classList.contains('active');
             const totalSaved = (typeof savedWords !== 'undefined' && savedWords.length) ? savedWords.length : 1;
-            if (txt.indexOf('अगला') !== -1) {
+            if (isSavedDeckActive) {
                 window.__savedCardsSeenCount = (window.__savedCardsSeenCount || 0) + 1;
                 if (window.__savedCardsSeenCount >= totalSaved) {
-                    window.triggerCardsToQuizCountdown();
+                    const bridge = document.getElementById('cardsToQuizBridge');
+                    if (bridge) {
+                        bridge.innerHTML =
+                            '<div style="width:100%; background:#1e1b4b; border:1px solid #10b981; border-radius:10px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+                                '<span style="color:#6ee7b7; font-size:12.5px;">✅ सभी Saved कार्ड्स पूरे हुए! <strong>1 सेकंड</strong> में ④ त्वरित क्विज़ पर जा रहे हैं...</span>' +
+                                '<button class="step-tab" onclick="clearTimeout(window.__cardsNextTimer);">यहीं रुकें</button>' +
+                            '</div>';
+                    }
+                    if (window.__cardsNextTimer) clearTimeout(window.__cardsNextTimer);
+                    window.__cardsNextTimer = setTimeout(function() {
+                        window.startGuidedStep(4);
+                    }, 1100);
                 }
             }
-        }
-    }, true);
+        };
+    }
 
-    setInterval(function() {
-        const storyView = document.getElementById('view-story');
-        if (!storyAudioStarted || !storyView || !storyView.classList.contains('active')) return;
-        const isPaused = !!window.__APP_AUDIO_PAUSED;
-        const isPlaying = (typeof activeAudio !== 'undefined' && activeAudio && !activeAudio.paused) ||
-                          (window.speechSynthesis && window.speechSynthesis.speaking);
-        const viewTxt = storyView.innerText || '';
-        const sceneMatch = viewTxt.match(/Scene\s+(\d+)\s*\/\s*(\d+)/i);
-        const atEnd = sceneMatch && parseInt(sceneMatch[1], 10) >= parseInt(sceneMatch[2], 10);
+    window.__quizMistakesQueue = [];
+    window.__quizQuestionsAnswered = 0;
+    const origCheckQuizFn = window.checkSmartQuizOption;
+    if (typeof origCheckQuizFn === 'function') {
+        window.checkSmartQuizOption = function(btn) {
+            const qText = (document.getElementById('smartQText') && document.getElementById('smartQText').innerText.trim()) || '';
+            origCheckQuizFn(btn);
 
-        if (atEnd && !isPlaying && !isPaused) {
-            if (Date.now() - lastSceneArrivalTs < 2800) return;
-            storyAudioStarted = false;
-            window.saveCurrentStoryWords();
-            window.triggerStoryToCardsCountdown();
-        } else if (atEnd && isPlaying) {
-            lastSceneArrivalTs = Date.now();
-        }
-    }, 800);
+            const isWrong = btn && btn.innerHTML && btn.innerHTML.indexOf('❌ गलत') !== -1;
+            if (isWrong && qText) {
+                const correctBtn = Array.from(document.querySelectorAll('#smartQOptions .quiz-opt')).find(function(b) {
+                    return b.innerHTML && b.innerHTML.indexOf('✅ सही') !== -1;
+                });
+                window.__quizMistakesQueue.push({
+                    q: qText,
+                    ans: correctBtn ? correctBtn.getAttribute('data-val') : ''
+                });
+            }
+
+            window.__quizQuestionsAnswered = (window.__quizQuestionsAnswered || 0) + 1;
+            const totalSaved = (typeof savedWords !== 'undefined' && savedWords.length) ? savedWords.length : 4;
+            const stEl = document.getElementById('quizProgressStatusTxt');
+            if (stEl) {
+                if (window.__quizQuestionsAnswered >= totalSaved && window.__quizMistakesQueue.length === 0) {
+                    stEl.innerHTML = '<strong style="color:#34d399;">🎉 शाबाश! सभी Saved शब्दों का क्विज़ पूरा हुआ — अब Audio में सुनें या नया शब्द सीखें:</strong>';
+                } else if (window.__quizMistakesQueue.length > 0) {
+                    stEl.innerHTML = '🔁 ' + window.__quizMistakesQueue.length + ' गलत शब्द अभ्यास के अंत में दोहराया जाएगा।';
+                } else {
+                    stEl.innerHTML = 'प्रगति: <strong>' + Math.min(window.__quizQuestionsAnswered, totalSaved) + ' / ' + totalSaved + '</strong> शब्द पूरे';
+                }
+            }
+        };
+    }
+
+    const origNextQuizFn = window.nextSmartQuizQuestion;
+    if (typeof origNextQuizFn === 'function') {
+        window.nextSmartQuizQuestion = function() {
+            const totalSaved = (typeof savedWords !== 'undefined' && savedWords.length) ? savedWords.length : 4;
+            if (window.__quizQuestionsAnswered >= totalSaved && window.__quizMistakesQueue && window.__quizMistakesQueue.length > 0) {
+                const retryItem = window.__quizMistakesQueue.shift();
+                if (retryItem && retryItem.q) {
+                    origNextQuizFn();
+                    document.getElementById('smartQLabel').innerText = '🔁 REPEAT MISTAKE — इस शब्द को फिर से पक्का करें:';
+                    document.getElementById('smartQText').innerText = retryItem.q;
+                    return;
+                }
+            }
+            origNextQuizFn();
+        };
+    }
 
     const origSwitchForCards = window.switchView;
     if (typeof origSwitchForCards === 'function') {
@@ -333,11 +397,14 @@
             origSwitchForCards(v);
             if (v === 'cards') {
                 window.__savedCardsSeenCount = 0;
-                setTimeout(function() { window.activateSavedCardsDeckDefault(); }, 180);
+                setTimeout(function() { window.activateSavedCardsDeckDefault(); }, 100);
+            } else if (v === 'quiz') {
+                window.__quizMistakesQueue = [];
+                window.__quizQuestionsAnswered = 0;
+                setTimeout(function() { window.activateSavedQuizDefault(); }, 100);
             }
         };
     }
 
     mountGuidedPathUI();
 })();
-
